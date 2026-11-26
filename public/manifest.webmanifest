@@ -1,0 +1,20 @@
+{
+  "name": "ArborCert Studio — ISA Certified Arborist Prep",
+  "short_name": "ArborCert",
+  "description": "Complete ISA Certified Arborist exam prep: 10 domains, SM-2 flashcards, field math lab, 200-Q bank & Pearson VUE simulator.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F5F0",
+  "theme_color": "#142F23",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
