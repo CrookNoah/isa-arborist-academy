@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arborcert-v2'
+const CACHE_NAME = 'arborcert-v3'
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg']
 
 self.addEventListener('install', (event) => {
@@ -22,6 +22,9 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
   const url = new URL(event.request.url)
   if (url.origin !== self.location.origin) return
+
+  // Bypass SW caching for Range requests (Safari/iOS audio streaming requires native 206 handling)
+  if (event.request.headers.has('range')) return
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
