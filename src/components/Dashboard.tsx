@@ -2,18 +2,21 @@ import React, { useState } from 'react'
 import {
   ArrowRight,
   Award,
+  BookMarked,
   BookOpen,
+  Bot,
   Calendar,
   CheckCircle2,
   Circle,
+  Compass,
   FlaskConical,
   Layers,
-  Sparkles,
   Target,
   TrendingUp,
 } from 'lucide-react'
 import { DOMAINS, DOMAIN_MAP, ISA_PASSING_SCORE, SIX_WEEK_ROADMAP } from '../data/domains'
 import { FLASHCARDS } from '../data/flashcards'
+import { ALL_QUESTIONS } from '../data/questions'
 import { useProgress } from '../store/useProgress'
 import type { DomainId, NavTab } from '../types'
 
@@ -58,213 +61,237 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
   const daysUntilExam = Math.max(
     0,
     Math.ceil(
-      (new Date(progress.examDate + 'T09:00:00').getTime() - Date.now()) /
-        86400000
+      (new Date(progress.examDate + 'T09:00:00').getTime() - Date.now()) / 86400000
     )
   )
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#143326] via-[#1B4332] to-[#234E3C] text-white p-6 sm:p-8 shadow-xl shadow-emerald-950/15">
-        <div className="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-emerald-400/10 blur-3xl pointer-events-none" />
-        <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-8 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-200">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              Field-to-Certified 6-Week Program • ANSI A300 (2023) &amp; Z133 Aligned
+      {/* Technical Manual Masthead & Readiness Ledger */}
+      <section className="rounded-xl bg-[#163828] dark:bg-[#121D17] text-[#E6EFE9] border border-[#0F291D] dark:border-[#1F3329] p-5 sm:p-7">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 space-y-3.5">
+            <div className="inline-flex flex-wrap items-center gap-2 px-2.5 py-1 rounded-md bg-[#0F291D] dark:bg-[#0C1310] border border-[#2C5642] dark:border-[#1F3329] text-[11px] font-mono-code font-semibold text-[#C8DDD2]">
+              <Compass className="w-3.5 h-3.5 text-[#D97706]" />
+              <span>ISA CERTIFIED ARBORIST® TECHNICAL MANUAL · ANSI A300 (2023) &amp; Z133</span>
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
-              ISA Certified Arborist® Command Center
+
+            <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-white">
+              Certification Command &amp; Readiness Ledger
             </h1>
-            <p className="text-emerald-100/85 text-sm sm:text-base max-w-2xl leading-relaxed">
-              Your exam consists of <strong>200 multiple-choice questions</strong> (180 scored + 20 pretest) across 10 weighted domains in <strong>3.5 hours</strong>. Score <strong>76%+</strong> to earn your credential.
+
+            <p className="text-[#C8DDD2] text-sm sm:text-base max-w-2xl leading-relaxed">
+              Official blueprint: <strong className="font-mono-code text-white">200 items</strong> (<span className="font-mono-code">180</span> scored + <span className="font-mono-code">20</span> pretest) across <span className="font-mono-code">10</span> weighted domains in <strong className="font-mono-code text-white">3h 30m</strong>. Minimum passing threshold: <strong className="font-mono-code text-[#FCD34D]">76%</strong>.
             </p>
-            <div className="flex flex-wrap gap-2.5 pt-2">
+
+            <div className="flex flex-wrap gap-2 pt-1">
               <button
+                type="button"
                 onClick={() => onNavigate('practice', { quickQuizMode: 'diagnostic' })}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#14231B] font-bold text-sm transition shadow-md cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold text-sm transition cursor-pointer"
               >
                 <Target className="w-4 h-4" />
-                Start 20-Q Diagnostic
+                20-Q Diagnostic
               </button>
               <button
+                type="button"
                 onClick={() => onNavigate('exam')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm border border-white/20 transition cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#F4F2EC] hover:bg-white text-[#163828] font-bold text-sm transition cursor-pointer"
               >
                 <Award className="w-4 h-4" />
-                Launch Simulated Real Exam
+                Form A / B Exam Simulator
               </button>
               <button
+                type="button"
                 onClick={() => onNavigate('study', { domainId: topFocusDomain.id })}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-950/50 hover:bg-emerald-950/75 text-emerald-100 font-semibold text-sm border border-emerald-400/25 transition cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#0F291D] hover:bg-[#0A1D14] text-[#E6EFE9] font-semibold text-sm border border-[#2C5642] transition cursor-pointer"
               >
-                <BookOpen className="w-4 h-4" />
-                Study High-ROI: {topFocusDomain.shortName}
+                <BookOpen className="w-4 h-4 text-[#D97706]" />
+                Priority Domain: {topFocusDomain.shortName}
               </button>
             </div>
           </div>
 
-          {/* Readiness Gauge Card */}
-          <div className="lg:col-span-4 rounded-2xl bg-black/25 border border-white/15 p-5 backdrop-blur-sm space-y-4">
+          {/* Readiness Specification Card */}
+          <div className="lg:col-span-4 rounded-xl bg-[#0F291D] dark:bg-[#0C1310] border border-[#2C5642] dark:border-[#1F3329] p-4 sm:p-5 space-y-3.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-200/80">
+              <span className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#A7C4B5]">
                 Weighted Readiness
               </span>
               <span
-                className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
+                className={`text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-md border ${
                   isExamReady
-                    ? 'bg-emerald-400 text-emerald-950'
-                    : 'bg-amber-400/25 text-amber-200 border border-amber-300/40'
+                    ? 'bg-[#15803D]/30 border-[#22C55E]/50 text-[#86EFAC]'
+                    : 'bg-[#B45309]/25 border-[#D97706]/50 text-[#FCD34D]'
                 }`}
               >
-                {isExamReady ? 'PASS READY' : 'BUILDING'}
+                {isExamReady ? 'PASS THRESHOLD MET' : 'IN TRAINING'}
               </span>
             </div>
 
-            <div className="flex items-end gap-3">
-              <span className="font-display text-5xl font-bold leading-none">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono-code tabular-nums text-4xl sm:text-5xl font-bold leading-none text-white">
                 {readinessScore}%
               </span>
-              <span className="text-xs text-emerald-200/80 pb-1">
-                Target: <strong>{ISA_PASSING_SCORE}%+</strong>
+              <span className="text-xs font-mono-code tabular-nums text-[#A7C4B5]">
+                Pass Mark: <strong className="text-white">{ISA_PASSING_SCORE}%</strong>
               </span>
             </div>
 
-            <div className="relative h-3 rounded-full bg-white/15 overflow-hidden">
+            <div className="relative h-2.5 rounded-sm bg-black/40 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-700 ${
-                  isExamReady ? 'bg-emerald-400' : 'bg-gradient-to-r from-amber-400 to-emerald-400'
+                className={`h-full transition-all duration-500 ${
+                  isExamReady ? 'bg-[#22C55E]' : 'bg-[#D97706]'
                 }`}
                 style={{ width: `${Math.max(3, readinessScore)}%` }}
               />
-              {/* 76% Pass Marker */}
               <div
-                className="absolute top-0 bottom-0 w-0.5 bg-white shadow"
+                className="absolute top-0 bottom-0 w-0.5 bg-white"
                 style={{ left: `${ISA_PASSING_SCORE}%` }}
                 title="76% ISA Passing Score"
               />
             </div>
 
-            <div className="flex items-center justify-between pt-1 border-t border-white/10 text-xs">
-              <label className="flex items-center gap-1.5 text-emerald-200/80">
-                <Calendar className="w-3.5 h-3.5" />
-                Target Exam:
+            <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs">
+              <label
+                htmlFor="target-exam-date"
+                className="flex items-center gap-1.5 text-[#C8DDD2] font-medium"
+              >
+                <Calendar className="w-3.5 h-3.5 text-[#D97706]" />
+                Exam Date:
               </label>
               <input
+                id="target-exam-date"
                 type="date"
                 value={progress.examDate}
                 onChange={(e) => setExamDate(e.target.value)}
-                className="bg-white/10 border border-white/20 rounded-lg px-2 py-1 text-xs font-mono-code text-white focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                className="min-h-[36px] bg-[#163828] dark:bg-[#121D17] border border-[#2C5642] dark:border-[#1F3329] rounded-lg px-2.5 py-1 text-xs font-mono-code tabular-nums text-white"
               />
             </div>
-            <div className="text-[11px] text-emerald-200/75 text-right">
-              <strong>{daysUntilExam} days</strong> remaining • {progress.completedChapters.length}/10 domains studied
+
+            <div className="flex items-center justify-between text-[11px] font-mono-code tabular-nums text-[#A7C4B5]">
+              <span>{daysUntilExam}d remaining</span>
+              <span>{progress.completedChapters.length}/10 chapters</span>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Quick Action Cards */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* Primary Module Strip (5 Crisp Cards including v2 Field Manual & AI Coach) */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <button
+          type="button"
           onClick={() => onNavigate('flashcards')}
-          className="text-left p-4 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 hover:border-emerald-400 transition shadow-sm group cursor-pointer"
+          className="text-left p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#163828] dark:hover:border-[#86EFAC]/50 transition cursor-pointer"
         >
           <div className="flex items-center justify-between mb-2">
-            <Layers className="w-5 h-5 text-emerald-700 dark:text-emerald-400" />
-            <span className="text-xs font-mono-code font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200">
+            <Layers className="w-4 h-4 text-[#163828] dark:text-[#86EFAC]" />
+            <span className="text-[11px] font-mono-code tabular-nums font-bold px-2 py-0.5 rounded-md bg-[#B45309]/15 text-[#B45309] dark:text-[#FCD34D]">
               {dueFlashcards} due
             </span>
           </div>
-          <div className="font-semibold text-sm group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
-            SM-2 Flashcards
-          </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            100 high-yield active recall cards
+          <div className="font-bold text-sm">SM-2 Flashcards</div>
+          <div className="text-xs text-[#4A5950] dark:text-[#98ADA2] mt-0.5 font-mono-code tabular-nums">
+            {FLASHCARDS.length} active recall cards
           </div>
         </button>
 
         <button
-          onClick={() => onNavigate('lab')}
-          className="text-left p-4 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 hover:border-emerald-400 transition shadow-sm group cursor-pointer"
+          type="button"
+          onClick={() => onNavigate('reference')}
+          className="text-left p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#163828] dark:hover:border-[#86EFAC]/50 transition cursor-pointer"
         >
           <div className="flex items-center justify-between mb-2">
-            <FlaskConical className="w-5 h-5 text-amber-700 dark:text-amber-400" />
-            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              4 Tools
+            <BookMarked className="w-4 h-4 text-[#B45309] dark:text-[#FCD34D]" />
+            <span className="text-[11px] font-mono-code font-bold text-[#163828] dark:text-[#86EFAC]">
+              ATLAS + A300
             </span>
           </div>
-          <div className="font-semibold text-sm group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
-            Field &amp; Exam Lab
-          </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            N-P-K math, TPZ, TRAQ &amp; MADs
+          <div className="font-bold text-sm">Field Manual</div>
+          <div className="text-xs text-[#4A5950] dark:text-[#98ADA2] mt-0.5">
+            Species, pests &amp; ISA glossary
           </div>
         </button>
 
         <button
+          type="button"
+          onClick={() => onNavigate('tutor')}
+          className="text-left p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#163828] dark:hover:border-[#86EFAC]/50 transition cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-2">
+            <Bot className="w-4 h-4 text-[#163828] dark:text-[#86EFAC]" />
+            <span className="text-[11px] font-mono-code font-bold text-[#B45309] dark:text-[#FCD34D]">
+              BYOK / LOCAL
+            </span>
+          </div>
+          <div className="font-bold text-sm">AI Arborist Coach</div>
+          <div className="text-xs text-[#4A5950] dark:text-[#98ADA2] mt-0.5">
+            Job-site scenarios &amp; tutor
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('lab')}
+          className="text-left p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#163828] dark:hover:border-[#86EFAC]/50 transition cursor-pointer"
+        >
+          <div className="flex items-center justify-between mb-2">
+            <FlaskConical className="w-4 h-4 text-[#B45309] dark:text-[#FCD34D]" />
+            <span className="text-[11px] font-mono-code tabular-nums font-bold text-[#4A5950] dark:text-[#98ADA2]">
+              6 Simulators
+            </span>
+          </div>
+          <div className="font-bold text-sm">Field &amp; Math Lab</div>
+          <div className="text-xs text-[#4A5950] dark:text-[#98ADA2] mt-0.5">
+            NPK, Rigging, Soil, TPZ, TRAQ
+          </div>
+        </button>
+
+        <button
+          type="button"
           onClick={() =>
             onNavigate('practice', {
               quickQuizMode: missedQuestionIds.length > 0 ? 'missed' : 'weakest',
             })
           }
-          className="text-left p-4 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 hover:border-emerald-400 transition shadow-sm group cursor-pointer"
+          className="text-left p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#163828] dark:hover:border-[#86EFAC]/50 transition cursor-pointer sm:col-span-2 lg:col-span-1"
         >
           <div className="flex items-center justify-between mb-2">
-            <TrendingUp className="w-5 h-5 text-rose-700 dark:text-rose-400" />
-            <span className="text-xs font-mono-code font-bold text-slate-600 dark:text-slate-300">
-              {overallAccuracy !== null ? `${overallAccuracy}% avg` : 'New'}
+            <TrendingUp className="w-4 h-4 text-[#991B1B] dark:text-[#FCA5A5]" />
+            <span className="text-[11px] font-mono-code tabular-nums font-bold text-[#4A5950] dark:text-[#98ADA2]">
+              {overallAccuracy !== null ? `${overallAccuracy}% avg` : `${ALL_QUESTIONS.length} Qs`}
             </span>
           </div>
-          <div className="font-semibold text-sm group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
+          <div className="font-bold text-sm">
             {missedQuestionIds.length > 0
               ? `Drill ${missedQuestionIds.length} Missed Qs`
               : 'Weakest Domain Drill'}
           </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            {totalAnswered} questions answered so far
-          </div>
-        </button>
-
-        <button
-          onClick={() => onNavigate('exam')}
-          className="text-left p-4 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 hover:border-emerald-400 transition shadow-sm group cursor-pointer"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <Award className="w-5 h-5 text-indigo-700 dark:text-indigo-400" />
-            <span className="text-xs font-mono-code font-bold text-slate-600 dark:text-slate-300">
-              {progress.attempts.length} logged
-            </span>
-          </div>
-          <div className="font-semibold text-sm group-hover:text-emerald-700 dark:group-hover:text-emerald-300">
-            Mock &amp; Real Exam
-          </div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Pearson VUE 200-Q / 3.5h mode
+          <div className="text-xs text-[#4A5950] dark:text-[#98ADA2] mt-0.5 font-mono-code tabular-nums">
+            {totalAnswered} answered
           </div>
         </button>
       </section>
 
-      {/* Two-column Body: Domain Mastery + 6-Week Roadmap */}
+      {/* Two-Column Body: 10 Official Exam Domains + 6-Week Study Plan */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* 10 Official Exam Domains Breakdown */}
-        <section className="xl:col-span-7 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 p-5 sm:p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+        {/* 10 Official Exam Domains */}
+        <section className="xl:col-span-7 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-[#D8D5CA] dark:border-[#1F3329]">
             <div>
               <h2 className="font-display text-xl font-bold">
                 10 Official ISA Exam Domains
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Ordered by official exam weight — click any domain to jump straight into its study module.
+              <p className="text-xs text-[#4A5950] dark:text-[#98ADA2]">
+                Ordered by Pearson VUE exam weight — select any domain to open its technical chapter.
               </p>
             </div>
-            <span className="text-xs font-mono-code px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-semibold">
+            <span className="text-xs font-mono-code tabular-nums px-2.5 py-1 rounded-md bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] font-bold">
               Pass = 76%
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {DOMAINS.map((d) => {
               const m = domainMastery[d.id]
               const score = m.accuracy ?? 0
@@ -272,79 +299,87 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
               const isStrong = m.accuracy !== null && m.accuracy >= ISA_PASSING_SCORE
 
               return (
-                <div
+                <button
                   key={d.id}
+                  type="button"
                   onClick={() => onNavigate('study', { domainId: d.id })}
-                  className="group p-3 rounded-xl border border-slate-200/70 dark:border-emerald-900/50 hover:border-emerald-500/60 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/30 transition cursor-pointer"
+                  className="w-full text-left group p-3 rounded-lg border border-[#D8D5CA] dark:border-[#1F3329] bg-[#FAF9F5] dark:bg-[#0C1310] hover:border-[#163828] dark:hover:border-[#86EFAC]/60 transition cursor-pointer"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className="w-2.5 h-2.5 rounded-full shrink-0"
-                        style={{ backgroundColor: d.color }}
-                      />
-                      <span className="font-semibold text-sm truncate group-hover:text-emerald-800 dark:group-hover:text-emerald-300">
-                        {d.number}. {d.name}
+                      <span className="font-mono-code tabular-nums text-xs font-bold px-1.5 py-0.5 rounded bg-[#163828] text-white shrink-0">
+                        D{d.number}
+                      </span>
+                      <span className="font-bold text-sm truncate group-hover:text-[#163828] dark:group-hover:text-[#86EFAC]">
+                        {d.name}
                       </span>
                       {m.chapterDone && (
                         <CheckCircle2
-                          className="w-4 h-4 text-emerald-600 shrink-0"
+                          className="w-4 h-4 text-[#15803D] shrink-0"
                           aria-label="Study chapter complete"
                         />
                       )}
                     </div>
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <span className="text-[11px] font-mono-code text-slate-500 dark:text-slate-400">
+                      <span className="text-[11px] font-mono-code tabular-nums text-[#4A5950] dark:text-[#98ADA2]">
                         {d.weight}% ({d.examQuestions} Qs)
                       </span>
                       <span
-                        className={`text-xs font-mono-code font-bold min-w-[46px] text-right ${
+                        className={`text-xs font-mono-code tabular-nums font-bold min-w-[44px] text-right ${
                           isStrong
-                            ? 'text-emerald-700 dark:text-emerald-400'
+                            ? 'text-[#15803D] dark:text-[#86EFAC]'
                             : isWeak
-                            ? 'text-rose-700 dark:text-rose-400'
-                            : 'text-slate-400'
+                            ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                            : 'text-[#4A5950]'
                         }`}
                       >
                         {m.accuracy !== null ? `${m.accuracy}%` : '—'}
                       </span>
                     </div>
                   </div>
-                  <div className="relative h-2 rounded-full bg-slate-100 dark:bg-[#0D1612] overflow-hidden">
+                  <div className="relative h-1.5 rounded-sm bg-[#E5E1D6] dark:bg-[#192820] overflow-hidden">
                     <div
-                      className="h-full rounded-full transition-all duration-500"
+                      className="h-full transition-all duration-500"
                       style={{
                         width: `${m.accuracy !== null ? score : m.chapterDone ? 18 : 0}%`,
-                        backgroundColor: isStrong ? '#10B981' : isWeak ? '#E11D48' : d.color,
+                        backgroundColor: isStrong
+                          ? '#15803D'
+                          : isWeak
+                          ? '#B91C1C'
+                          : '#163828',
                       }}
                     />
                     <div
-                      className="absolute top-0 bottom-0 w-px bg-slate-400/70"
+                      className="absolute top-0 bottom-0 w-px bg-[#14231B]/50 dark:bg-white/50"
                       style={{ left: '76%' }}
                     />
                   </div>
-                </div>
+                </button>
               )
             })}
           </div>
         </section>
 
-        {/* Interactive 6-Week Study Roadmap */}
-        <section className="xl:col-span-5 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 p-5 sm:p-6 shadow-sm flex flex-col">
-          <div className="flex items-center justify-between mb-3">
+        {/* Interactive 6-Week Study Schedule */}
+        <section className="xl:col-span-5 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 sm:p-6 flex flex-col">
+          <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#D8D5CA] dark:border-[#1F3329]">
             <div>
-              <h2 className="font-display text-xl font-bold">6-Week Study Plan</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {roadmapDoneCount} of {SIX_WEEK_ROADMAP.length} milestones complete ({roadmapPct}%)
+              <h2 className="font-display text-xl font-bold">6-Week Field Schedule</h2>
+              <p className="text-xs text-[#4A5950] dark:text-[#98ADA2] font-mono-code tabular-nums">
+                {roadmapDoneCount}/{SIX_WEEK_ROADMAP.length} milestones complete
               </p>
             </div>
-            <span className="text-xs font-mono-code font-bold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">
+            <span className="text-xs font-mono-code tabular-nums font-bold px-2.5 py-1 rounded-md bg-[#163828] text-white">
               {roadmapPct}%
             </span>
           </div>
 
-          {/* Week Pills */}
-          <div className="grid grid-cols-6 gap-1.5 mb-4">
+          {/* Week Selector */}
+          <div
+            role="tablist"
+            aria-label="Study plan weeks"
+            className="grid grid-cols-6 gap-1.5 mb-4"
+          >
             {[1, 2, 3, 4, 5, 6].map((wk) => {
               const wkTasks = SIX_WEEK_ROADMAP.filter((t) => t.week === wk)
               const wkDone = wkTasks.every((t) =>
@@ -353,13 +388,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
               return (
                 <button
                   key={wk}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedWeek === wk}
                   onClick={() => setSelectedWeek(wk)}
-                  className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer relative ${
+                  className={`min-h-[40px] rounded-lg text-xs font-mono-code font-bold border transition cursor-pointer ${
                     selectedWeek === wk
-                      ? 'bg-[#1B4332] text-white shadow-sm'
+                      ? 'bg-[#163828] text-white border-[#163828]'
                       : wkDone
-                      ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300'
-                      : 'bg-slate-100 dark:bg-[#0D1612] text-slate-600 dark:text-slate-400 hover:bg-emerald-50'
+                      ? 'bg-[#15803D]/15 text-[#15803D] dark:text-[#86EFAC] border-[#15803D]/40'
+                      : 'bg-[#F4F2EC] dark:bg-[#0C1310] text-[#4A5950] dark:text-[#98ADA2] border-[#D8D5CA] dark:border-[#1F3329]'
                   }`}
                 >
                   W{wk}
@@ -368,55 +406,58 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
             })}
           </div>
 
-          <div className="space-y-3 flex-1">
+          <div className="space-y-2.5 flex-1">
             {SIX_WEEK_ROADMAP.filter((t) => t.week === selectedWeek).map((task) => {
               const done = progress.completedRoadmapIds.includes(task.id)
               return (
                 <div
                   key={task.id}
-                  className={`p-3.5 rounded-xl border transition ${
+                  className={`p-3.5 rounded-lg border transition ${
                     done
-                      ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60'
-                      : 'bg-slate-50/70 dark:bg-[#0D1612] border-slate-200/80 dark:border-emerald-900/50'
+                      ? 'bg-[#15803D]/10 border-[#15803D]/35'
+                      : 'bg-[#FAF9F5] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329]'
                   }`}
                 >
                   <div className="flex items-start gap-3">
                     <button
+                      type="button"
                       onClick={() => toggleRoadmapTask(task.id)}
-                      className="mt-0.5 shrink-0 cursor-pointer text-emerald-700 dark:text-emerald-400"
-                      aria-label={`Mark ${task.title} complete`}
+                      className="min-w-[32px] min-h-[32px] flex items-center justify-center shrink-0 cursor-pointer text-[#163828] dark:text-[#86EFAC]"
+                      aria-label={`Mark ${task.title} as ${done ? 'incomplete' : 'complete'}`}
+                      aria-pressed={done}
                     >
                       {done ? (
-                        <CheckCircle2 className="w-5 h-5 fill-emerald-600 text-white" />
+                        <CheckCircle2 className="w-5 h-5 text-[#15803D]" />
                       ) : (
-                        <Circle className="w-5 h-5 text-slate-400 hover:text-emerald-600" />
+                        <Circle className="w-5 h-5 text-[#4A5950]" />
                       )}
                     </button>
                     <div className="flex-1 min-w-0">
                       <div
-                        className={`text-sm font-semibold ${
-                          done ? 'line-through text-slate-500' : ''
+                        className={`text-sm font-bold ${
+                          done ? 'line-through text-[#4A5950]' : ''
                         }`}
                       >
                         {task.title}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                      <p className="text-xs text-[#4A5950] dark:text-[#98ADA2] mt-1 leading-relaxed">
                         {task.description}
                       </p>
                       <div className="flex items-center justify-between mt-2.5">
-                        <span className="text-[11px] font-mono-code text-slate-400">
+                        <span className="text-[11px] font-mono-code tabular-nums text-[#4A5950] dark:text-[#98ADA2]">
                           ~{task.estimatedMinutes} min
                         </span>
                         {task.actionTab && (
                           <button
+                            type="button"
                             onClick={() =>
                               onNavigate(task.actionTab!, {
                                 domainId: task.domainIds?.[0],
                               })
                             }
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                            className="min-h-[32px] px-2 inline-flex items-center gap-1 text-xs font-bold text-[#163828] dark:text-[#86EFAC] hover:underline cursor-pointer"
                           >
-                            Launch
+                            Open Module
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         )}

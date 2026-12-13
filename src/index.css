@@ -5,6 +5,26 @@
     --font-display: 'Fraunces', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* Arborist Technical Field Manual Tokens */
+    --bg-paper: #F4F2EC;
+    --bg-surface: #FFFFFF;
+    --bg-inset: #ECE9DF;
+    --border-hairline: #D8D5CA;
+    --ink-primary: #14231B;
+    --ink-muted: #4A5950;
+    --forest-primary: #163828;
+    --forest-hover: #0F291D;
+    --ochre-accent: #B45309;
+  }
+
+  .dark {
+    --bg-paper: #0C1310;
+    --bg-surface: #121D17;
+    --bg-inset: #090F0C;
+    --border-hairline: #1F3329;
+    --ink-primary: #E6EFE9;
+    --ink-muted: #98ADA2;
   }
 
   html {
@@ -14,15 +34,25 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #f6f5f0;
-    color: #14231b;
+    background-color: #F4F2EC;
+    color: #14231B;
     overscroll-behavior-y: none;
+    text-rendering: optimizeLegibility;
   }
 
   .dark body,
   body.dark-canopy {
-    background-color: #0d1612;
-    color: #e6efe9;
+    background-color: #0C1310;
+    color: #E6EFE9;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #B45309;
+    outline-offset: 2px;
   }
 
   /* Prevent iOS Safari auto-zoom on form fields */
@@ -41,6 +71,7 @@
 
 .font-mono-code {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .pb-safe {
@@ -49,6 +80,18 @@
 
 .pt-safe {
   padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Technical ledger grid subtle rule */
+.field-grid-bg {
+  background-image: linear-gradient(to right, rgba(22, 56, 40, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 56, 40, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .field-grid-bg {
+  background-image: linear-gradient(to right, rgba(230, 239, 233, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(230, 239, 233, 0.03) 1px, transparent 1px);
 }
 
 /* 3D Flashcard Flip */
@@ -69,7 +112,7 @@
   transform: rotateY(180deg);
 }
 
-/* Custom sleek scrollbars */
+/* Disciplined technical scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -80,10 +123,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(27, 67, 50, 0.22);
-  border-radius: 9999px;
+  background: rgba(22, 56, 40, 0.24);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(27, 67, 50, 0.4);
+  background: rgba(22, 56, 40, 0.42);
 }

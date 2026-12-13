@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   BookOpen,
+  Bot,
   CheckCircle2,
   Headphones,
   Lightbulb,
@@ -15,10 +16,12 @@ import {
 import { DOMAINS, DOMAIN_MAP } from '../data/domains'
 import { STUDY_CHAPTERS } from '../data/studyGuide'
 import { useProgress } from '../store/useProgress'
-import type { DomainId } from '../types'
+import type { AITutorSeed, DomainId } from '../types'
 import {
   CoditTrunkDiagram,
   PruningCutDiagram,
+  RiggingForcesDiagram,
+  SoilProfileDiagram,
   TraqMatrixInteractive,
 } from './diagrams/InteractiveDiagrams'
 import { NarratorBar } from './NarratorBar'
@@ -31,6 +34,7 @@ import {
 interface StudyGuideProps {
   initialDomainId?: DomainId
   onDrillDomain: (domainId: DomainId) => void
+  onAskTutor?: (seed: AITutorSeed) => void
 }
 
 const SPEEDS = [0.85, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0]
@@ -57,6 +61,7 @@ function savePosition(domainId: string, sec: number) {
 export const StudyGuide: React.FC<StudyGuideProps> = ({
   initialDomainId,
   onDrillDomain,
+  onAskTutor,
 }) => {
   const [selectedDomain, setSelectedDomain] = useState<DomainId>(
     initialDomainId ?? 'safe-work-practices'
@@ -401,11 +406,26 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
               </button>
               <button
                 onClick={() => onDrillDomain(selectedDomain)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#14231B] text-xs font-bold transition cursor-pointer shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold transition cursor-pointer"
               >
                 <PlayCircle className="w-4 h-4" />
                 Drill {domain.examQuestions} Qs
               </button>
+              {onAskTutor && (
+                <button
+                  onClick={() =>
+                    onAskTutor({
+                      title: `Domain ${domain.number}: ${domain.name}`,
+                      domainId: selectedDomain,
+                      prompt: `Quiz me with a realistic field scenario on Domain ${domain.number} (${domain.name}, ${domain.weight}% exam weight) and highlight the top ANSI/ISA exam traps experienced crew arborists fall for.`,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#163828] hover:bg-[#1E4B36] text-white text-xs font-bold transition cursor-pointer"
+                >
+                  <Bot className="w-4 h-4" />
+                  AI Drill
+                </button>
+              )}
             </div>
           </div>
 
@@ -504,6 +524,8 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
         {chapter.diagramType === 'codit' && <CoditTrunkDiagram />}
         {chapter.diagramType === 'pruning' && <PruningCutDiagram />}
         {chapter.diagramType === 'traq' && <TraqMatrixInteractive />}
+        {chapter.diagramType === 'rigging' && <RiggingForcesDiagram />}
+        {chapter.diagramType === 'soil' && <SoilProfileDiagram />}
 
         {/* Deep-Dive Sections with Synchronized Word Highlighting */}
         {chapter.sections.map((sec, idx) => {

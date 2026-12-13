@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   Award,
+  Bot,
   CheckCircle2,
   Clock,
   Flag,
@@ -11,12 +12,19 @@ import {
   XCircle,
 } from 'lucide-react'
 import { DOMAINS, DOMAIN_MAP, ISA_PASSING_SCORE } from '../data/domains'
-import { buildProportionalExam } from '../data/questions'
+import { ALL_QUESTIONS, buildProportionalExam } from '../data/questions'
 import { useProgress } from '../store/useProgress'
-import type { AttemptRecord, DomainId, DomainScoreBreakdown, Question } from '../types'
+import type {
+  AITutorSeed,
+  AttemptRecord,
+  DomainScoreBreakdown,
+  ExamForm,
+  Question,
+} from '../types'
 
 interface ExamSimulatorProps {
   onExamActiveChange: (active: boolean) => void
+  onAskTutor?: (seed: AITutorSeed) => void
 }
 
 function formatTimer(sec: number): string {
@@ -26,10 +34,57 @@ function formatTimer(sec: number): string {
   return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange }) => {
+function buildExamTutorSeed(q: Question, userAns?: number): AITutorSeed {
+  const chosenLabel =
+    userAns !== undefined ? q.options[userAns] : 'Left blank / unanswered'
+  return {
+    title: `${DOMAIN_MAP[q.domainId].shortName}: ${q.topic}`,
+    domainId: q.domainId,
+    prompt: [
+      'Break down this simulated ISA Certified Arborist exam question and contrast any field-habit distractor with the official textbook/ANSI rule:',
+      `Question: ${q.stem}`,
+      `My Exam Answer: ${chosenLabel}`,
+      `Official Correct Answer: ${q.options[q.correctIndex]}`,
+      `Reference: ${q.reference}`,
+      `Explanation: ${q.explanation}`,
+    ].join('\n'),
+  }
+}
+
+const EXAM_FORM_OPTIONS: {
+  id: ExamForm
+  title: string
+  badge: string
+  desc: string
+}[] = [
+  {
+    id: 'A',
+    title: 'Form A — 200 Qs',
+    badge: 'STANDARD BLUEPRINT A',
+    desc: 'Fixed non-overlapping Form A pool matching exact 30/28/22/22/18/18/18/18/14/12 ISA domain quotas.',
+  },
+  {
+    id: 'B',
+    title: 'Form B — 200 Qs',
+    badge: 'ALTERNATE BLUEPRINT B',
+    desc: '200 brand-new parallel scenario questions with zero item overlap against Form A.',
+  },
+  {
+    id: 'mixed',
+    title: 'Mixed Adaptive Pool — 400 Qs',
+    badge: 'COMBINED 400-Q POOL',
+    desc: 'Draws proportionally across the entire 400-question Form A + Form B bank for high-variety retakes.',
+  },
+]
+
+export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
+  onExamActiveChange,
+  onAskTutor,
+}) => {
   const { recordAttempt, recordQuestionAnswer } = useProgress()
 
   const [mode, setMode] = useState<'idle' | 'running' | 'review' | 'results'>('idle')
+  const [selectedForm, setSelectedForm] = useState<ExamForm>('A')
   const [examType, setExamType] = useState<'mock-100' | 'simulated-200'>('simulated-200')
   const [questions, setQuestions] = useState<Question[]>([])
   const [pretestIds, setPretestIds] = useState<Set<string>>(new Set())
@@ -49,7 +104,6 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
     return () => onExamActiveChange(false)
   }, [mode, onExamActiveChange])
 
-  // Strict countdown timer
   useEffect(() => {
     if (mode !== 'running' && mode !== 'review') return
     if (secondsLeft <= 0) {
@@ -64,10 +118,9 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
 
   const startExam = (type: 'mock-100' | 'simulated-200') => {
     const count = type === 'simulated-200' ? 200 : 100
-    const duration = type === 'simulated-200' ? 210 * 60 : 105 * 60 // 3.5h or 1h45m
-    const examQs = buildProportionalExam(count)
+    const duration = type === 'simulated-200' ? 210 * 60 : 105 * 60
+    const examQs = buildProportionalExam(count, selectedForm)
 
-    // Pick 20 hidden unlabeled pretest items for the real 200-Q simulation
     const pretest = new Set<string>()
     if (type === 'simulated-200') {
       const indices = new Set<number>()
@@ -133,6 +186,7 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
     const attempt: AttemptRecord = {
       id: `exam-${Date.now()}`,
       mode: examType,
+      examForm: selectedForm,
       date: Date.now(),
       durationSeconds: Math.max(1, totalDuration - secondsLeft),
       totalQuestions: questions.length,
@@ -163,7 +217,9 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
       const list = prev[qId] ?? []
       return {
         ...prev,
-        [qId]: list.includes(optIdx) ? list.filter((x) => x !== optIdx) : [...list, optIdx],
+        [qId]: list.includes(optIdx)
+          ? list.filter((x) => x !== optIdx)
+          : [...list, optIdx],
       }
     })
   }
@@ -178,104 +234,197 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
       : questions
   }, [questions, result, reviewMissedOnly])
 
+  const formALength = ALL_QUESTIONS.filter((q) => (q.form ?? 'A') === 'A').length
+  const formBLength = ALL_QUESTIONS.filter((q) => q.form === 'B').length
+
   // 1. LAUNCH LOBBY
   if (mode === 'idle') {
     return (
       <div className="space-y-6">
         <header>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2.5">
-            <Award className="w-7 h-7 text-amber-600 dark:text-amber-400" />
-            Mock Tests &amp; Simulated Real ISA Exam
+          <div className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#B45309] dark:text-[#FCD34D]">
+            PEARSON VUE TESTING ENVIRONMENT · {ALL_QUESTIONS.length}-ITEM MASTER BANK
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2.5 mt-0.5">
+            <Award className="w-7 h-7 text-[#163828] dark:text-[#86EFAC]" />
+            ISA Exam Simulator (Forms A, B &amp; Adaptive)
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Replicate the exact Pearson VUE test-center interface: strict countdown timer, distractor strikethrough, review flags, and proportional 10-domain scoring.
+          <p className="text-sm text-[#4A5950] dark:text-[#98ADA2] mt-1">
+            Strict countdown timer, distractor strikethrough, item review flags, and 180-scored / 20-pretest official domain grading.
           </p>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Exam Form Selector */}
+        <section className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold">
+                1. Select Examination Form
+              </h2>
+              <p className="text-xs text-[#4A5950] dark:text-[#98ADA2]">
+                Choose between two distinct 200-question forms or draw proportionally from the combined pool.
+              </p>
+            </div>
+            <span className="text-xs font-mono-code tabular-nums px-2.5 py-1 rounded-md bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] font-bold">
+              Form A: {formALength} · Form B: {formBLength}
+            </span>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="Exam Form Selector"
+            className="grid grid-cols-1 md:grid-cols-3 gap-3"
+          >
+            {EXAM_FORM_OPTIONS.map((opt) => {
+              const active = selectedForm === opt.id
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSelectedForm(opt.id)}
+                  className={`text-left p-4 rounded-xl border transition cursor-pointer space-y-1.5 ${
+                    active
+                      ? 'bg-[#163828] text-white border-[#163828]'
+                      : 'bg-[#F4F2EC] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#163828]'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-mono-code font-bold px-2 py-0.5 rounded ${
+                        active
+                          ? 'bg-[#B45309] text-white'
+                          : 'bg-[#FFFFFF] dark:bg-[#121D17] text-[#B45309] dark:text-[#FCD34D] border border-[#D8D5CA] dark:border-[#1F3329]'
+                      }`}
+                    >
+                      {opt.badge}
+                    </span>
+                    {active && <CheckCircle2 className="w-4 h-4 text-[#86EFAC]" />}
+                  </div>
+                  <div className="font-display font-bold text-base">{opt.title}</div>
+                  <p
+                    className={`text-xs leading-relaxed ${
+                      active ? 'text-[#C8DDD2]' : 'text-[#4A5950] dark:text-[#98ADA2]'
+                    }`}
+                  >
+                    {opt.desc}
+                  </p>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        {/* Exam Mode Cards */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {/* Half-Length Mock */}
-          <div className="rounded-3xl bg-white dark:bg-[#13201A] border border-slate-200/90 dark:border-emerald-900/70 p-7 shadow-sm flex flex-col justify-between space-y-5">
+          <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-6 flex flex-col justify-between space-y-5">
             <div className="space-y-3">
-              <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">
-                Stamina Builder • Weeks 3–4
+              <span className="inline-flex px-2.5 py-1 rounded-md text-[11px] font-mono-code font-bold bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] text-[#163828] dark:text-[#86EFAC]">
+                HALF-LENGTH BENCHMARK · WEEKS 3–4
               </span>
-              <h2 className="font-display text-2xl font-bold">Half-Length Mock Exam</h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                100 proportionally weighted questions mirroring all 10 official ISA domains in half the time. Ideal for mid-program benchmarking.
+              <h2 className="font-display text-2xl font-bold">
+                100-Question Proportional Mock
+              </h2>
+              <p className="text-sm text-[#4A5950] dark:text-[#98ADA2] leading-relaxed">
+                100 proportionally weighted items drawn from{' '}
+                <strong>
+                  {selectedForm === 'mixed'
+                    ? 'Mixed 400-Q Pool'
+                    : `Form ${selectedForm}`}
+                </strong>{' '}
+                across all 10 official ISA domains in 1 hour 45 minutes.
               </p>
               <div className="grid grid-cols-3 gap-2.5 pt-2 text-center">
-                <div className="p-3 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612]">
-                  <div className="font-mono-code font-bold text-lg">100</div>
-                  <div className="text-[11px] text-slate-500">Questions</div>
+                <div className="p-3 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]">
+                  <div className="font-mono-code tabular-nums font-bold text-lg">100</div>
+                  <div className="text-[11px] text-[#4A5950] dark:text-[#98ADA2]">Items</div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612]">
-                  <div className="font-mono-code font-bold text-lg">1h 45m</div>
-                  <div className="text-[11px] text-slate-500">Time Limit</div>
+                <div className="p-3 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]">
+                  <div className="font-mono-code tabular-nums font-bold text-lg">1h 45m</div>
+                  <div className="text-[11px] text-[#4A5950] dark:text-[#98ADA2]">Timer</div>
                 </div>
-                <div className="p-3 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612]">
-                  <div className="font-mono-code font-bold text-lg">76%</div>
-                  <div className="text-[11px] text-slate-500">Pass Mark</div>
+                <div className="p-3 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]">
+                  <div className="font-mono-code tabular-nums font-bold text-lg">76%</div>
+                  <div className="text-[11px] text-[#4A5950] dark:text-[#98ADA2]">Pass Mark</div>
                 </div>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => startExam('mock-100')}
-              className="w-full py-3.5 rounded-2xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm transition cursor-pointer shadow-md"
+              className="w-full min-h-[48px] py-3 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white font-bold text-sm transition cursor-pointer"
             >
-              Start 100-Question Mock Exam
+              Launch 100-Q Mock ({selectedForm === 'mixed' ? 'Mixed Pool' : `Form ${selectedForm}`})
             </button>
           </div>
 
           {/* Full Simulated Real ISA Exam */}
-          <div className="rounded-3xl bg-gradient-to-br from-[#143326] to-[#1D4836] text-white border border-emerald-500/30 p-7 shadow-xl flex flex-col justify-between space-y-5">
+          <div className="rounded-xl bg-[#163828] text-white border border-[#0F291D] p-6 flex flex-col justify-between space-y-5">
             <div className="space-y-3">
-              <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-300/30">
-                Authentic Pearson VUE Simulation • Weeks 5–6
+              <span className="inline-flex px-2.5 py-1 rounded-md text-[11px] font-mono-code font-bold bg-[#0F291D] text-[#FCD34D] border border-[#2C5642]">
+                OFFICIAL PEARSON VUE BLUEPRINT · WEEKS 5–6
               </span>
               <h2 className="font-display text-2xl font-bold">
-                Full Simulated Real ISA Exam
+                Full 200-Question Simulated ISA Exam
               </h2>
-              <p className="text-sm text-emerald-100/85 leading-relaxed">
-                Exact official blueprint: <strong>200 unique questions</strong> across all 10 domains (30 Safety, 28 Pruning, 22 Biology, 22 Risk, 18 ID, 18 Planting, 18 Diagnosis, 18 Construction, 14 Soil, 12 Urban), <strong>3 hours 30 minutes</strong>, and <strong>20 unlabeled pretest items</strong> (180 scored).
+              <p className="text-sm text-[#C8DDD2] leading-relaxed">
+                Exact test-day specification from{' '}
+                <strong className="text-white">
+                  {selectedForm === 'mixed'
+                    ? 'Mixed 400-Q Pool'
+                    : `Form ${selectedForm}`}
+                </strong>
+                : 30 Safety, 28 Pruning, 22 Biology, 22 Risk, 18 ID, 18 Installation, 18 Diagnosis, 18 Construction, 14 Soil, 12 Urban — <strong>3h 30m</strong>, 180 scored + 20 unlabeled pretest items.
               </p>
               <div className="grid grid-cols-3 gap-2.5 pt-2 text-center">
-                <div className="p-3 rounded-xl bg-white/10 border border-white/10">
-                  <div className="font-mono-code font-bold text-lg text-amber-300">200</div>
-                  <div className="text-[11px] text-emerald-200">180 + 20 Pretest</div>
+                <div className="p-3 rounded-lg bg-[#0F291D] border border-[#2C5642]">
+                  <div className="font-mono-code tabular-nums font-bold text-lg text-[#FCD34D]">
+                    200
+                  </div>
+                  <div className="text-[11px] text-[#C8DDD2]">180 + 20 Pre</div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/10 border border-white/10">
-                  <div className="font-mono-code font-bold text-lg text-amber-300">3h 30m</div>
-                  <div className="text-[11px] text-emerald-200">Strict Timer</div>
+                <div className="p-3 rounded-lg bg-[#0F291D] border border-[#2C5642]">
+                  <div className="font-mono-code tabular-nums font-bold text-lg text-[#FCD34D]">
+                    3h 30m
+                  </div>
+                  <div className="text-[11px] text-[#C8DDD2]">Strict Clock</div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/10 border border-white/10">
-                  <div className="font-mono-code font-bold text-lg text-amber-300">76%</div>
-                  <div className="text-[11px] text-emerald-200">Scaled Pass</div>
+                <div className="p-3 rounded-lg bg-[#0F291D] border border-[#2C5642]">
+                  <div className="font-mono-code tabular-nums font-bold text-lg text-[#FCD34D]">
+                    76%
+                  </div>
+                  <div className="text-[11px] text-[#C8DDD2]">Scaled Pass</div>
                 </div>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => startExam('simulated-200')}
-              className="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-[#14231B] font-bold text-sm transition cursor-pointer shadow-lg"
+              className="w-full min-h-[48px] py-3 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold text-sm transition cursor-pointer"
             >
-              Launch Full 200-Question Simulated Real Exam
+              Launch Full 200-Q Exam ({selectedForm === 'mixed' ? 'Mixed Pool' : `Form ${selectedForm}`})
             </button>
           </div>
         </div>
 
-        {/* Official Blueprint Verification Card */}
-        <section className="rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 p-5 shadow-sm">
+        {/* Official Blueprint Verification Ledger */}
+        <section className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5">
           <div className="flex items-center gap-2 font-bold text-sm mb-3">
-            <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-            Exact Domain Distribution Inside Simulated Exam
+            <ShieldCheck className="w-4 h-4 text-[#163828] dark:text-[#86EFAC]" />
+            Official 200-Item Domain Quota Distribution
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
             {DOMAINS.map((d) => (
               <div
                 key={d.id}
-                className="p-2.5 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612] border border-slate-200/60 dark:border-emerald-900/40"
+                className="p-2.5 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]"
               >
-                <div className="font-semibold truncate">{d.shortName}</div>
-                <div className="font-mono-code text-emerald-800 dark:text-emerald-400 font-bold mt-0.5">
+                <div className="font-semibold truncate">
+                  {d.number}. {d.shortName}
+                </div>
+                <div className="font-mono-code tabular-nums text-[#163828] dark:text-[#86EFAC] font-bold mt-0.5">
                   {d.weight}% ({d.examQuestions} Qs)
                 </div>
               </div>
@@ -290,44 +439,50 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
   if (mode === 'review') {
     return (
       <div className="min-h-screen flex flex-col">
-        <header className="sticky top-0 z-30 bg-[#142F23] text-white px-5 py-3.5 flex items-center justify-between shadow-md">
-          <div className="font-bold text-sm">
-            Pearson VUE Exam Review Screen • {examType === 'simulated-200' ? '200-Q Real Simulation' : '100-Q Mock'}
+        <header className="sticky top-0 z-30 bg-[#163828] text-white px-5 py-3 flex items-center justify-between border-b border-[#0F291D]">
+          <div className="font-bold text-sm font-mono-code">
+            EXAM REVIEW · {examType === 'simulated-200' ? '200-Q' : '100-Q'} · FORM{' '}
+            {selectedForm.toUpperCase()}
           </div>
-          <div className="flex items-center gap-2 font-mono-code text-sm bg-black/30 px-3 py-1 rounded-lg">
-            <Clock className="w-4 h-4 text-amber-300" />
+          <div className="flex items-center gap-2 font-mono-code tabular-nums text-sm bg-[#0F291D] px-3 py-1.5 rounded-lg border border-[#2C5642]">
+            <Clock className="w-4 h-4 text-[#FCD34D]" />
             {formatTimer(secondsLeft)}
           </div>
         </header>
 
-        <div className="max-w-5xl w-full mx-auto p-6 space-y-6">
-          <div className="rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900 p-6 space-y-4">
-            <h2 className="font-display text-2xl font-bold">Review Before Final Submission</h2>
+        <div className="max-w-5xl w-full mx-auto p-5 sm:p-6 space-y-6">
+          <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-6 space-y-4">
+            <h2 className="font-display text-2xl font-bold">
+              Pre-Submission Item Audit
+            </h2>
             <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40">
-                <div className="font-mono-code text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="p-3 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]">
+                <div className="font-mono-code tabular-nums text-2xl font-bold text-[#15803D] dark:text-[#86EFAC]">
                   {answeredCount}
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-400">Answered</div>
+                <div className="text-xs text-[#4A5950] dark:text-[#98ADA2]">Answered</div>
               </div>
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40">
-                <div className="font-mono-code text-2xl font-bold text-rose-700 dark:text-rose-400">
+              <div className="p-3 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]">
+                <div className="font-mono-code tabular-nums text-2xl font-bold text-[#B91C1C] dark:text-[#FCA5A5]">
                   {unansweredCount}
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-400">Unanswered</div>
+                <div className="text-xs text-[#4A5950] dark:text-[#98ADA2]">Unanswered</div>
               </div>
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40">
-                <div className="font-mono-code text-2xl font-bold text-amber-700 dark:text-amber-400">
+              <div className="p-3 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]">
+                <div className="font-mono-code tabular-nums text-2xl font-bold text-[#B45309] dark:text-[#FCD34D]">
                   {flagged.size}
                 </div>
-                <div className="text-xs text-slate-600 dark:text-slate-400">Flagged for Review</div>
+                <div className="text-xs text-[#4A5950] dark:text-[#98ADA2]">Flagged</div>
               </div>
             </div>
 
             {unansweredCount > 0 && (
-              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 text-xs flex items-center gap-2 text-amber-950 dark:text-amber-200">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                There is NO penalty for guessing on the ISA exam! Never leave any of your {unansweredCount} unanswered questions blank.
+              <div className="p-3.5 rounded-lg bg-[#B45309]/12 border border-[#B45309]/40 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" />
+                <span>
+                  ISA scoring carries <strong>zero penalty for guessing</strong>. Complete all{' '}
+                  <strong className="font-mono-code">{unansweredCount}</strong> blank items before submitting.
+                </span>
               </div>
             )}
 
@@ -338,16 +493,17 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
                 return (
                   <button
                     key={q.id}
+                    type="button"
                     onClick={() => {
                       setCurrentIdx(idx)
                       setMode('running')
                     }}
-                    className={`h-9 rounded-lg text-xs font-mono-code font-bold border transition cursor-pointer relative ${
+                    className={`h-9 rounded-md text-xs font-mono-code tabular-nums font-bold border transition cursor-pointer ${
                       isFlg
-                        ? 'bg-amber-100 border-amber-500 text-amber-950'
+                        ? 'bg-[#B45309] border-[#B45309] text-white'
                         : isAns
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-white dark:bg-[#0D1612] border-slate-300 dark:border-emerald-900 text-slate-500'
+                        ? 'bg-[#163828] text-white border-[#163828]'
+                        : 'bg-[#FFFFFF] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329] text-[#4A5950]'
                     }`}
                   >
                     {idx + 1}
@@ -356,18 +512,20 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
               })}
             </div>
 
-            <div className="flex flex-wrap justify-between gap-3 pt-3 border-t border-slate-100 dark:border-emerald-900">
+            <div className="flex flex-wrap justify-between gap-3 pt-3 border-t border-[#D8D5CA] dark:border-[#1F3329]">
               <button
+                type="button"
                 onClick={() => setMode('running')}
-                className="px-5 py-2.5 rounded-xl bg-slate-200 dark:bg-emerald-950 font-bold text-sm cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] font-bold text-sm cursor-pointer"
               >
-                ← Return to Exam
+                ← Return to Items
               </button>
               <button
+                type="button"
                 onClick={submitExam}
-                className="px-6 py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm shadow-md cursor-pointer"
+                className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white font-bold text-sm cursor-pointer"
               >
-                Submit Final Exam &amp; Grade Now
+                Submit Final Exam &amp; Score
               </button>
             </div>
           </div>
@@ -378,41 +536,46 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
 
   // 3. POST-EXAM DIAGNOSTIC REPORT
   if (mode === 'results' && result) {
-    const avgSec = Math.round(result.durationSeconds / Math.max(1, result.totalQuestions))
+    const avgSec = Math.round(
+      result.durationSeconds / Math.max(1, result.totalQuestions)
+    )
     return (
       <div className="max-w-5xl mx-auto space-y-6">
         <div
-          className={`rounded-3xl p-7 text-white shadow-xl ${
+          className={`rounded-xl p-6 sm:p-7 text-white border ${
             result.passed
-              ? 'bg-gradient-to-br from-[#143326] to-[#1E563F]'
-              : 'bg-gradient-to-br from-[#4C1D24] to-[#7F1D1D]'
+              ? 'bg-[#163828] border-[#0F291D]'
+              : 'bg-[#7F1D1D] border-[#450A0A]'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-2">
-              <span className="inline-flex px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/15">
-                {result.passed ? 'OFFICIAL RESULT: PASS ✓' : 'OFFICIAL RESULT: DID NOT PASS'}
+              <span className="inline-flex px-2.5 py-1 rounded-md text-xs font-mono-code font-bold uppercase tracking-wider bg-black/25">
+                {result.passed ? 'OFFICIAL RESULT: PASS ✓' : 'OFFICIAL RESULT: BELOW 76%'} · FORM{' '}
+                {(result.examForm ?? selectedForm).toUpperCase()}
               </span>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold">
+              <h2 className="font-mono-code tabular-nums text-3xl sm:text-4xl font-bold">
                 Scored Result: {result.scoredPercent}%
               </h2>
-              <p className="text-sm opacity-90">
-                ISA Passing Requirement: <strong>76%</strong> • Raw Total: {result.correctCount}/{result.totalQuestions} ({result.rawPercent}%)
-                {examType === 'simulated-200' && ' • 180 scored items + 20 excluded pretest items'}
+              <p className="text-sm opacity-90 font-mono-code tabular-nums">
+                Pass Mark: 76% · Raw: {result.correctCount}/{result.totalQuestions} (
+                {result.rawPercent}%)
+                {examType === 'simulated-200' && ' · 180 scored + 20 pretest'}
               </p>
             </div>
 
-            <div className="text-right space-y-1 font-mono-code text-xs bg-black/25 p-4 rounded-2xl">
-              <div>Time Used: {formatTimer(result.durationSeconds)}</div>
-              <div>Avg Pace: {avgSec} sec / question</div>
-              <div>Missed Items: {result.missedQuestionIds.length}</div>
+            <div className="text-right space-y-1 font-mono-code tabular-nums text-xs bg-black/25 p-4 rounded-lg border border-white/15">
+              <div>Elapsed: {formatTimer(result.durationSeconds)}</div>
+              <div>Pace: {avgSec}s / item</div>
+              <div>Missed: {result.missedQuestionIds.length} items</div>
             </div>
           </div>
 
           <div className="flex flex-wrap gap-2.5 mt-5">
             <button
+              type="button"
               onClick={() => setMode('idle')}
-              className="px-4 py-2.5 rounded-xl bg-white text-[#14231B] font-bold text-sm cursor-pointer"
+              className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#F4F2EC] text-[#14231B] font-bold text-sm cursor-pointer"
             >
               Return to Exam Lobby
             </button>
@@ -420,9 +583,9 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
         </div>
 
         {/* 10-Domain Official Score Report */}
-        <section className="rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900 p-6 shadow-sm space-y-4">
+        <section className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 sm:p-6 space-y-4">
           <h3 className="font-display text-xl font-bold">
-            Domain-by-Domain Diagnostic Score Report
+            10-Domain Diagnostic Score Breakdown
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {result.domainBreakdown.map((b) => {
@@ -431,25 +594,34 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
               return (
                 <div
                   key={b.domainId}
-                  className="p-3.5 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612] border border-slate-200/70 dark:border-emerald-900/50 space-y-1.5"
+                  className="p-3.5 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] space-y-1.5"
                 >
-                  <div className="flex justify-between text-xs font-bold">
-                    <span>
+                  <div className="flex justify-between text-xs font-bold gap-2">
+                    <span className="truncate">
                       {d.number}. {d.name} ({d.weight}%)
                     </span>
-                    <span className={ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600'}>
+                    <span
+                      className={`font-mono-code tabular-nums shrink-0 ${
+                        ok
+                          ? 'text-[#15803D] dark:text-[#86EFAC]'
+                          : 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                      }`}
+                    >
                       {b.percent}% ({b.correct}/{b.total})
                     </span>
                   </div>
-                  <div className="relative h-2 rounded-full bg-slate-200 dark:bg-emerald-950 overflow-hidden">
+                  <div className="relative h-2 rounded-sm bg-[#E5E1D6] dark:bg-[#192820] overflow-hidden">
                     <div
-                      className="h-full rounded-full"
+                      className="h-full"
                       style={{
                         width: `${b.percent}%`,
-                        backgroundColor: ok ? '#10B981' : '#E11D48',
+                        backgroundColor: ok ? '#15803D' : '#B91C1C',
                       }}
                     />
-                    <div className="absolute top-0 bottom-0 w-px bg-slate-500" style={{ left: '76%' }} />
+                    <div
+                      className="absolute top-0 bottom-0 w-px bg-[#14231B]/60 dark:bg-white/60"
+                      style={{ left: '76%' }}
+                    />
                   </div>
                 </div>
               )
@@ -457,33 +629,39 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
           </div>
         </section>
 
-        {/* Detailed Question Review */}
-        <section className="rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900 p-6 shadow-sm space-y-4">
+        {/* Detailed Question Review + Ask AI Coach Why */}
+        <section className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-xl font-bold">
-              Item Review ({reviewQuestions.length} Questions)
+              Item Explanation Ledger ({reviewQuestions.length})
             </h3>
             <div className="flex gap-1.5">
               <button
+                type="button"
                 onClick={() => setReviewMissedOnly(true)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  reviewMissedOnly ? 'bg-rose-700 text-white' : 'bg-slate-100 dark:bg-[#0D1612]'
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-mono-code tabular-nums font-bold cursor-pointer ${
+                  reviewMissedOnly
+                    ? 'bg-[#991B1B] text-white'
+                    : 'bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]'
                 }`}
               >
-                Missed Only ({result.missedQuestionIds.length})
+                Missed ({result.missedQuestionIds.length})
               </button>
               <button
+                type="button"
                 onClick={() => setReviewMissedOnly(false)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  !reviewMissedOnly ? 'bg-[#1B4332] text-white' : 'bg-slate-100 dark:bg-[#0D1612]'
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-mono-code tabular-nums font-bold cursor-pointer ${
+                  !reviewMissedOnly
+                    ? 'bg-[#163828] text-white'
+                    : 'bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]'
                 }`}
               >
-                All Items ({questions.length})
+                All ({questions.length})
               </button>
             </div>
           </div>
 
-          <div className="space-y-3 max-h-[550px] overflow-y-auto pr-1">
+          <div className="space-y-3 max-h-[600px] overflow-y-auto pr-1">
             {reviewQuestions.map((q) => {
               const userAns = answers[q.id]
               const isCorrect = userAns === q.correctIndex
@@ -491,24 +669,25 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
               return (
                 <div
                   key={q.id}
-                  className="p-4 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612] border border-slate-200 dark:border-emerald-900 space-y-2 text-sm"
+                  className="p-4 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] space-y-2 text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-emerald-800 dark:text-emerald-300">
-                      {DOMAIN_MAP[q.domainId].shortName} • {q.reference}
+                    <span className="font-mono-code font-bold text-[#163828] dark:text-[#86EFAC]">
+                      {DOMAIN_MAP[q.domainId].shortName} · {q.reference}
+                      {q.form ? ` · Form ${q.form}` : ''}
                     </span>
                     <div className="flex items-center gap-2">
                       {isPre && (
-                        <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[10px] font-mono-code">
-                          Unscored Pretest Item
+                        <span className="px-2 py-0.5 rounded bg-[#E5E1D6] dark:bg-[#1F3329] text-[10px] font-mono-code">
+                          Unscored Pretest
                         </span>
                       )}
                       {isCorrect ? (
-                        <span className="text-emerald-700 font-bold flex items-center gap-1">
+                        <span className="text-[#15803D] dark:text-[#86EFAC] font-mono-code font-bold flex items-center gap-1">
                           <CheckCircle2 className="w-3.5 h-3.5" /> Correct
                         </span>
                       ) : (
-                        <span className="text-rose-600 font-bold flex items-center gap-1">
+                        <span className="text-[#B91C1C] dark:text-[#FCA5A5] font-mono-code font-bold flex items-center gap-1">
                           <XCircle className="w-3.5 h-3.5" />{' '}
                           {userAns === undefined ? 'Unanswered' : 'Incorrect'}
                         </span>
@@ -517,16 +696,28 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
                   </div>
                   <p className="font-semibold">{q.stem}</p>
                   {!isCorrect && userAns !== undefined && (
-                    <div className="text-xs text-rose-700 dark:text-rose-300">
+                    <div className="text-xs text-[#B91C1C] dark:text-[#FCA5A5]">
                       Your answer: {q.options[userAns]}
                     </div>
                   )}
-                  <div className="text-xs text-emerald-800 dark:text-emerald-300 font-semibold">
-                    Correct answer: {q.options[q.correctIndex]}
+                  <div className="text-xs text-[#15803D] dark:text-[#86EFAC] font-bold">
+                    Official Answer: {q.options[q.correctIndex]}
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs text-[#4A5950] dark:text-[#98ADA2] leading-relaxed">
                     {q.explanation}
                   </p>
+                  {onAskTutor && (
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => onAskTutor(buildExamTutorSeed(q, userAns))}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white text-xs font-bold cursor-pointer"
+                      >
+                        <Bot className="w-3.5 h-3.5 text-[#FCD34D]" />
+                        Ask AI Coach Why
+                      </button>
+                    </div>
+                  )}
                 </div>
               )
             })}
@@ -540,25 +731,27 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
   const q = questions[currentIdx]
   const isFlagged = flagged.has(q.id)
   const struckList = struck[q.id] ?? []
-  const lowTime = secondsLeft < 600 // < 10 min warning
+  const lowTime = secondsLeft < 600
 
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Authentic Test-Center Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#142F23] text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shadow-md">
+      {/* Test-Center Top Bar */}
+      <header className="sticky top-0 z-30 bg-[#163828] text-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-[#0F291D]">
         <div className="flex items-center gap-3">
           <span className="font-bold text-sm tracking-tight">
-            ISA Certified Arborist® — {examType === 'simulated-200' ? 'Real Exam Simulation' : 'Mock Exam'}
+            ISA Exam — Form {selectedForm.toUpperCase()}
           </span>
-          <span className="hidden sm:inline text-xs font-mono-code px-2.5 py-0.5 rounded bg-white/15">
+          <span className="hidden sm:inline text-xs font-mono-code tabular-nums px-2.5 py-0.5 rounded-md bg-[#0F291D] border border-[#2C5642]">
             Item {currentIdx + 1} / {questions.length}
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div
-            className={`flex items-center gap-1.5 font-mono-code text-sm font-bold px-3 py-1.5 rounded-lg ${
-              lowTime ? 'bg-rose-600 animate-pulse' : 'bg-black/30 text-amber-300'
+            className={`flex items-center gap-1.5 font-mono-code tabular-nums text-sm font-bold px-3 py-1.5 rounded-lg ${
+              lowTime
+                ? 'bg-[#991B1B] animate-pulse'
+                : 'bg-[#0F291D] text-[#FCD34D] border border-[#2C5642]'
             }`}
           >
             <Clock className="w-4 h-4" />
@@ -566,9 +759,13 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
           </div>
 
           <button
+            type="button"
             onClick={() => toggleFlag(q.id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              isFlagged ? 'bg-amber-400 text-[#14231B]' : 'bg-white/15 hover:bg-white/25'
+            aria-pressed={isFlagged}
+            className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              isFlagged
+                ? 'bg-[#B45309] text-white'
+                : 'bg-white/10 hover:bg-white/20'
             }`}
           >
             <Flag className="w-3.5 h-3.5" />
@@ -576,16 +773,19 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
           </button>
 
           <button
+            type="button"
             onClick={() => setShowNavigator((s) => !s)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 cursor-pointer"
+            aria-expanded={showNavigator}
+            className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code tabular-nums font-bold bg-white/10 hover:bg-white/20 cursor-pointer"
           >
             <Grid3X3 className="w-3.5 h-3.5" />
-            Navigator ({answeredCount}/{questions.length})
+            {answeredCount}/{questions.length}
           </button>
 
           <button
+            type="button"
             onClick={() => setMode('review')}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-[#14231B] cursor-pointer"
+            className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#B45309] hover:bg-[#92400E] text-white cursor-pointer"
           >
             Review &amp; End
           </button>
@@ -594,21 +794,24 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
 
       <div className="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-6 pb-24 sm:pb-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Main Question Area */}
-        <div className={`${showNavigator ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}>
-          <div className="rounded-3xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900 p-5 sm:p-8 shadow-sm space-y-5">
-            <div className="flex items-center justify-between text-xs text-slate-500">
-              <span className="font-mono-code font-semibold">
-                Question {currentIdx + 1} of {questions.length}
+        <div
+          className={`${showNavigator ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}
+        >
+          <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 sm:p-8 space-y-5">
+            <div className="flex items-center justify-between text-xs text-[#4A5950] dark:text-[#98ADA2]">
+              <span className="font-mono-code tabular-nums font-bold">
+                ITEM {currentIdx + 1} OF {questions.length}
               </span>
-              <span>Right-click or click strike icon to eliminate choices</span>
+              <span>Right-click or tap strike icon to cross out distractors</span>
             </div>
 
             <h2 className="font-display text-xl sm:text-2xl font-semibold leading-snug">
               {q.stem}
             </h2>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {q.options.map((opt, i) => {
+                const letter = ['A', 'B', 'C', 'D'][i]
                 const selected = answers[q.id] === i
                 const isStruck = struckList.includes(i)
                 return (
@@ -618,24 +821,25 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
                       e.preventDefault()
                       toggleStrike(q.id, i)
                     }}
-                    className={`flex items-center gap-2 rounded-2xl border p-4 transition ${
+                    className={`flex items-center gap-2 rounded-lg border p-3.5 transition ${
                       selected
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 border-[#1B4332] ring-2 ring-emerald-500/40'
-                        : 'bg-[#F6F5F0] dark:bg-[#0D1612] border-slate-200 dark:border-emerald-900 hover:border-emerald-500'
+                        ? 'bg-[#163828]/10 dark:bg-[#1F3329] border-[#163828] dark:border-[#86EFAC]'
+                        : 'bg-[#F4F2EC] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#163828]'
                     }`}
                   >
                     <button
+                      type="button"
                       onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: i }))}
-                      className="flex-1 flex items-start gap-3 text-left cursor-pointer"
+                      className="flex-1 min-h-[42px] flex items-start gap-3 text-left cursor-pointer"
                     >
                       <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-mono-code font-bold shrink-0 ${
+                        className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-mono-code font-bold shrink-0 ${
                           selected
-                            ? 'bg-[#1B4332] text-white'
-                            : 'bg-white dark:bg-[#13201A] border border-slate-300 dark:border-emerald-800'
+                            ? 'bg-[#163828] text-white'
+                            : 'bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329]'
                         }`}
                       >
-                        {['A', 'B', 'C', 'D'][i]}
+                        {letter}
                       </span>
                       <span
                         className={`text-sm sm:text-base leading-relaxed pt-0.5 ${
@@ -646,12 +850,14 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
                       </span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => toggleStrike(q.id, i)}
-                      title="Strike through option"
-                      className={`p-1.5 rounded-lg cursor-pointer ${
+                      aria-label={`Strikethrough option ${letter}`}
+                      aria-pressed={isStruck}
+                      className={`min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center cursor-pointer ${
                         isStruck
-                          ? 'bg-slate-800 text-white'
-                          : 'text-slate-400 hover:bg-slate-200 dark:hover:bg-emerald-900'
+                          ? 'bg-[#14231B] text-white'
+                          : 'text-[#4A5950] hover:bg-[#E5E1D6] dark:hover:bg-[#1F3329]'
                       }`}
                     >
                       <Strikethrough className="w-4 h-4" />
@@ -661,28 +867,31 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
               })}
             </div>
 
-            <div className="hidden sm:flex items-center justify-between pt-4 border-t border-slate-100 dark:border-emerald-900">
+            <div className="hidden sm:flex items-center justify-between pt-4 border-t border-[#D8D5CA] dark:border-[#1F3329]">
               <button
+                type="button"
                 disabled={currentIdx === 0}
                 onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-                className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#0D1612] font-bold text-sm disabled:opacity-40 cursor-pointer"
+                className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] font-bold text-sm disabled:opacity-40 cursor-pointer"
               >
                 ← Previous
               </button>
 
               {currentIdx < questions.length - 1 ? (
                 <button
+                  type="button"
                   onClick={() => setCurrentIdx((i) => i + 1)}
-                  className="px-6 py-2.5 rounded-xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm cursor-pointer"
+                  className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white font-bold text-sm cursor-pointer"
                 >
                   Next →
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={() => setMode('review')}
-                  className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#14231B] font-bold text-sm cursor-pointer"
+                  className="min-h-[44px] px-6 py-2.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold text-sm cursor-pointer"
                 >
-                  Go to Review Screen →
+                  Open Review Screen →
                 </button>
               )}
             </div>
@@ -690,35 +899,38 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
         </div>
 
         {/* Sticky Mobile Thumb Navigation Bar during Exam */}
-        <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-[#0B1410]/95 backdrop-blur-md border-t border-slate-200 dark:border-emerald-900 px-4 py-2.5 pb-safe flex items-center justify-between gap-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]">
+        <div className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#FFFFFF] dark:bg-[#0E1713] border-t border-[#D8D5CA] dark:border-[#1F3329] px-4 py-2.5 pb-safe flex items-center justify-between gap-3">
           <button
+            type="button"
             disabled={currentIdx === 0}
             onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-            className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-[#13201A] font-bold text-sm disabled:opacity-40 cursor-pointer"
+            className="flex-1 min-h-[46px] py-2.5 rounded-lg bg-[#F4F2EC] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] font-bold text-sm disabled:opacity-40 cursor-pointer"
           >
             ← Prev
           </button>
           {currentIdx < questions.length - 1 ? (
             <button
+              type="button"
               onClick={() => setCurrentIdx((i) => i + 1)}
-              className="flex-[1.5] py-3 rounded-xl bg-[#1B4332] text-white font-bold text-sm cursor-pointer"
+              className="flex-[1.5] min-h-[46px] py-2.5 rounded-lg bg-[#163828] text-white font-mono-code tabular-nums font-bold text-sm cursor-pointer"
             >
               Next ({currentIdx + 2}/{questions.length}) →
             </button>
           ) : (
             <button
+              type="button"
               onClick={() => setMode('review')}
-              className="flex-[1.5] py-3 rounded-xl bg-amber-500 text-[#14231B] font-bold text-sm cursor-pointer"
+              className="flex-[1.5] min-h-[46px] py-2.5 rounded-lg bg-[#B45309] text-white font-bold text-sm cursor-pointer"
             >
               Review &amp; Submit →
             </button>
           )}
         </div>
 
-        {/* Slide-In Question Palette */}
+        {/* Question Navigator Palette */}
         {showNavigator && (
-          <aside className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900 p-4 shadow-sm space-y-3">
-            <div className="flex gap-1 text-[11px]">
+          <aside className="lg:col-span-4 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-4 space-y-3">
+            <div className="flex gap-1 text-[11px] font-mono-code tabular-nums">
               {(
                 [
                   ['all', `All (${questions.length})`],
@@ -728,11 +940,12 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
               ).map(([k, lbl]) => (
                 <button
                   key={k}
+                  type="button"
                   onClick={() => setNavFilter(k)}
-                  className={`flex-1 py-1.5 rounded-lg font-bold cursor-pointer ${
+                  className={`flex-1 min-h-[34px] py-1.5 rounded-md font-bold cursor-pointer ${
                     navFilter === k
-                      ? 'bg-[#1B4332] text-white'
-                      : 'bg-slate-100 dark:bg-[#0D1612] text-slate-600 dark:text-slate-300'
+                      ? 'bg-[#163828] text-white'
+                      : 'bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329]'
                   }`}
                 >
                   {lbl}
@@ -749,15 +962,16 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({ onExamActiveChange
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => setCurrentIdx(idx)}
-                    className={`h-8 rounded-lg text-xs font-mono-code font-bold border cursor-pointer ${
+                    className={`h-8 rounded-md text-xs font-mono-code tabular-nums font-bold border cursor-pointer ${
                       idx === currentIdx
-                        ? 'ring-2 ring-slate-900 dark:ring-white bg-sky-600 text-white border-sky-600'
+                        ? 'bg-[#B45309] text-white border-[#B45309] ring-2 ring-[#14231B] dark:ring-white'
                         : isFlg
-                        ? 'bg-amber-100 border-amber-500 text-amber-950'
+                        ? 'bg-[#B45309]/20 border-[#B45309] text-[#B45309] dark:text-[#FCD34D]'
                         : isAns
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-[#F6F5F0] dark:bg-[#0D1612] border-slate-200 dark:border-emerald-900 text-slate-500'
+                        ? 'bg-[#163828] text-white border-[#163828]'
+                        : 'bg-[#F4F2EC] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329] text-[#4A5950]'
                     }`}
                   >
                     {idx + 1}

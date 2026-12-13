@@ -8,14 +8,17 @@ import { Flashcards } from './components/Flashcards'
 import { FieldLab } from './components/FieldLab'
 import { PracticeQuiz } from './components/PracticeQuiz'
 import { ExamSimulator } from './components/ExamSimulator'
+import { ReferenceManual } from './components/ReferenceManual'
+import { AITutor } from './components/AITutor'
 import { CertTracker } from './components/CertTracker'
-import type { DomainId, NavTab } from './types'
+import type { AITutorSeed, DomainId, NavTab } from './types'
 
 const AppContent: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard')
   const [studyDomain, setStudyDomain] = useState<DomainId | undefined>(undefined)
   const [quizPresetDomain, setQuizPresetDomain] = useState<DomainId | undefined>(undefined)
   const [quizPresetMode, setQuizPresetMode] = useState<string | undefined>(undefined)
+  const [tutorSeed, setTutorSeed] = useState<AITutorSeed | null>(null)
   const [examInProgress, setExamInProgress] = useState(false)
 
   const handleNavigate = (
@@ -33,6 +36,12 @@ const AppContent: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const handleAskTutor = (seed: AITutorSeed) => {
+    setTutorSeed(seed)
+    setActiveTab('tutor')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   return (
     <Layout
       activeTab={activeTab}
@@ -44,6 +53,7 @@ const AppContent: React.FC = () => {
         <StudyGuide
           initialDomainId={studyDomain}
           onDrillDomain={(domId) => handleNavigate('practice', { domainId: domId })}
+          onAskTutor={handleAskTutor}
         />
       )}
       {activeTab === 'flashcards' && <Flashcards />}
@@ -56,10 +66,27 @@ const AppContent: React.FC = () => {
             setQuizPresetDomain(undefined)
             setQuizPresetMode(undefined)
           }}
+          onAskTutor={handleAskTutor}
         />
       )}
       {activeTab === 'exam' && (
-        <ExamSimulator onExamActiveChange={setExamInProgress} />
+        <ExamSimulator
+          onExamActiveChange={setExamInProgress}
+          onAskTutor={handleAskTutor}
+        />
+      )}
+      {activeTab === 'reference' && (
+        <ReferenceManual
+          onAskTutor={handleAskTutor}
+          onNavigateDomain={(domId) => handleNavigate('study', { domainId: domId })}
+        />
+      )}
+      {activeTab === 'tutor' && (
+        <AITutor
+          seed={tutorSeed}
+          onClearSeed={() => setTutorSeed(null)}
+          onNavigateDomain={(domId) => handleNavigate('study', { domainId: domId })}
+        />
       )}
       {activeTab === 'tracker' && <CertTracker />}
     </Layout>

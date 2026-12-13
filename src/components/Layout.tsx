@@ -17,11 +17,15 @@ import {
   Smartphone,
   Share,
   Download,
+  BookMarked,
+  Bot,
+  ExternalLink,
 } from 'lucide-react'
 import type { NavTab } from '../types'
 import { useProgress } from '../store/useProgress'
 import { ISA_PASSING_SCORE } from '../data/domains'
 import { FLASHCARDS } from '../data/flashcards'
+import { ALL_QUESTIONS } from '../data/questions'
 
 interface LayoutProps {
   activeTab: NavTab
@@ -35,23 +39,97 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
+const APK_RELEASE_URL = 'https://github.com/CrookNoah/isa-arborist-academy/releases/latest'
+
+export function isRunningInAndroidApk(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.location.hostname === 'appassets.androidplatform.net'
+}
+
 const NAV_ITEMS: {
   id: NavTab
   label: string
   mobileLabel: string
   sub: string
+  group: 'core' | 'tools'
   icon: React.ComponentType<{ className?: string }>
 }[] = [
-  { id: 'dashboard', label: 'Command Center', mobileLabel: 'Home', sub: 'Roadmap & Readiness', icon: LayoutDashboard },
-  { id: 'study', label: 'Study Guide', mobileLabel: 'Study', sub: '10 Official Domains', icon: BookOpen },
-  { id: 'flashcards', label: 'Flashcards (SM-2)', mobileLabel: 'Cards', sub: 'Spaced Repetition', icon: Layers },
-  { id: 'practice', label: 'Practice Quizzes', mobileLabel: 'Quiz', sub: '200-Q Adaptive Bank', icon: Target },
-  { id: 'exam', label: 'Exam Simulator', mobileLabel: 'Exam', sub: '100-Q & Real 200-Q', icon: Award },
-  { id: 'lab', label: 'Field & Exam Lab', mobileLabel: 'Lab', sub: 'Math, TRAQ, MADs', icon: FlaskConical },
-  { id: 'tracker', label: 'Cert & Analytics', mobileLabel: 'Track', sub: 'History & Checklist', icon: ClipboardCheck },
+  {
+    id: 'dashboard',
+    label: 'Command Center',
+    mobileLabel: 'Home',
+    sub: 'Readiness & 6-Wk Plan',
+    group: 'core',
+    icon: LayoutDashboard,
+  },
+  {
+    id: 'study',
+    label: 'Study Guide',
+    mobileLabel: 'Study',
+    sub: '10 ISA Domains + Audio',
+    group: 'core',
+    icon: BookOpen,
+  },
+  {
+    id: 'flashcards',
+    label: 'Flashcards (SM-2)',
+    mobileLabel: 'Cards',
+    sub: 'Active Recall Schedule',
+    group: 'core',
+    icon: Layers,
+  },
+  {
+    id: 'practice',
+    label: 'Practice Studio',
+    mobileLabel: 'Quiz',
+    sub: 'Targeted Domain Drills',
+    group: 'core',
+    icon: Target,
+  },
+  {
+    id: 'exam',
+    label: 'Exam Simulator',
+    mobileLabel: 'Exam',
+    sub: 'Form A, Form B & Mixed',
+    group: 'core',
+    icon: Award,
+  },
+  {
+    id: 'reference',
+    label: 'Field Manual',
+    mobileLabel: 'Manual',
+    sub: 'Species, Pests & Glossary',
+    group: 'tools',
+    icon: BookMarked,
+  },
+  {
+    id: 'tutor',
+    label: 'AI Coach',
+    mobileLabel: 'AI Coach',
+    sub: 'Tutor & Field Scenarios',
+    group: 'tools',
+    icon: Bot,
+  },
+  {
+    id: 'lab',
+    label: 'Field & Math Lab',
+    mobileLabel: 'Field Lab',
+    sub: 'NPK, Rigging, Soil & TRAQ',
+    group: 'tools',
+    icon: FlaskConical,
+  },
+  {
+    id: 'tracker',
+    label: 'Cert & Logs',
+    mobileLabel: 'Tracker',
+    sub: 'History, Backup & CEUs',
+    group: 'tools',
+    icon: ClipboardCheck,
+  },
 ]
 
 const MOBILE_BOTTOM_TABS: NavTab[] = ['dashboard', 'study', 'flashcards', 'practice', 'exam']
+const MOBILE_TOOL_TABS: NavTab[] = ['reference', 'tutor', 'lab', 'tracker']
 
 export const Layout: React.FC<LayoutProps> = ({
   activeTab,
@@ -64,9 +142,14 @@ export const Layout: React.FC<LayoutProps> = ({
   const [showInstallModal, setShowInstallModal] = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [isStandalone, setIsStandalone] = useState(false)
+  const [isNativeApk, setIsNativeApk] = useState(false)
 
   useEffect(() => {
+    const nativeApk = isRunningInAndroidApk()
+    setIsNativeApk(nativeApk)
+
     const standalone =
+      nativeApk ||
       window.matchMedia('(display-mode: standalone)').matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone === true
     setIsStandalone(standalone)
@@ -78,6 +161,18 @@ export const Layout: React.FC<LayoutProps> = ({
     window.addEventListener('beforeinstallprompt', onPrompt)
     return () => window.removeEventListener('beforeinstallprompt', onPrompt)
   }, [])
+
+  useEffect(() => {
+    if (!mobileOpen && !showInstallModal) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false)
+        setShowInstallModal(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [mobileOpen, showInstallModal])
 
   const handleInstallClick = async () => {
     if (deferredPrompt) {
@@ -92,8 +187,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const daysUntilExam = Math.max(
     0,
     Math.ceil(
-      (new Date(progress.examDate + 'T09:00:00').getTime() - Date.now()) /
-        86400000
+      (new Date(progress.examDate + 'T09:00:00').getTime() - Date.now()) / 86400000
     )
   )
 
@@ -104,200 +198,340 @@ export const Layout: React.FC<LayoutProps> = ({
 
   if (examInProgress) {
     return (
-      <div className="min-h-screen bg-[#F6F5F0] dark:bg-[#0D1612] text-[#14231B] dark:text-emerald-50">
+      <div className="min-h-screen bg-[#F4F2EC] dark:bg-[#0C1310] text-[#14231B] dark:text-[#E6EFE9]">
         {children}
       </div>
     )
   }
 
+  const isToolTabActive = MOBILE_TOOL_TABS.includes(activeTab)
+
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F6F5F0] dark:bg-[#0D1612] text-[#14231B] dark:text-emerald-50 transition-colors">
-      {/* Compact Mobile Top Header */}
-      <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-2.5 pt-safe bg-[#142F23] text-white shadow-md">
-        <div
-          onClick={() => onSelectTab('dashboard')}
-          className="flex items-center gap-2.5 cursor-pointer"
-        >
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
-            <Trees className="w-5 h-5 text-emerald-300" />
-          </div>
-          <div>
-            <div className="font-display font-bold text-sm leading-tight">ArborCert</div>
-            <div className="text-[10px] font-mono-code text-emerald-300/90">
-              {readinessScore}% ready • {daysUntilExam}d left
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F4F2EC] dark:bg-[#0C1310] text-[#14231B] dark:text-[#E6EFE9] transition-colors">
+      {/* Compact Mobile Top Header + Quick Tools Bar */}
+      <header className="lg:hidden sticky top-0 z-40 bg-[#163828] dark:bg-[#0C1310] text-white border-b border-[#0F291D] dark:border-[#1F3329]">
+        <div className="flex items-center justify-between px-3.5 py-2 pt-safe">
+          <button
+            type="button"
+            onClick={() => onSelectTab('dashboard')}
+            className="flex items-center gap-2.5 text-left min-h-[44px] cursor-pointer"
+          >
+            <div className="w-8 h-8 rounded-lg bg-[#0F291D] border border-[#2A533F] flex items-center justify-center">
+              <Trees className="w-4 h-4 text-[#D97706]" />
             </div>
+            <div>
+              <div className="font-display font-bold text-sm leading-tight tracking-tight">
+                ArborCert Manual
+              </div>
+              <div className="text-[11px] font-mono-code tabular-nums text-[#B7CEC2]">
+                {readinessScore}% ready · {daysUntilExam}d left
+              </div>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              className="min-w-[44px] min-h-[44px] rounded-lg bg-white/10 hover:bg-white/15 flex items-center justify-center cursor-pointer"
+              aria-label={progress.darkMode ? 'Switch to archival paper light mode' : 'Switch to dark canopy mode'}
+            >
+              {progress.darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-expanded={mobileOpen}
+              aria-label="Open Tools and Reference Menu"
+              className={`min-h-[44px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                mobileOpen || isToolTabActive
+                  ? 'bg-[#B45309] border-[#D97706] text-white'
+                  : 'bg-white/10 border-white/15 text-white hover:bg-white/15'
+              }`}
+            >
+              {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              <span>Tools</span>
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          {!isStandalone && (
-            <button
-              onClick={handleInstallClick}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-400 text-[#14231B] text-[11px] font-bold cursor-pointer"
-              aria-label="Add to Home Screen"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              App
-            </button>
-          )}
-          <button
-            onClick={toggleDarkMode}
-            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-            aria-label="Toggle theme"
-          >
-            {progress.darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-          <button
-            onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
-            aria-label="More menu"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+
+        {/* Crisp 4-Tool Quick Pill Bar (Field Manual, AI Coach, Field Lab, Tracker) */}
+        <div
+          role="navigation"
+          aria-label="Field tools quick access"
+          className="grid grid-cols-4 gap-1 px-2.5 pb-2 border-t border-white/10 pt-1.5 bg-[#122E21] dark:bg-[#090F0C]"
+        >
+          {MOBILE_TOOL_TABS.map((tabId) => {
+            const item = NAV_ITEMS.find((n) => n.id === tabId)!
+            const Icon = item.icon
+            const active = activeTab === tabId
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => onSelectTab(tabId)}
+                className={`min-h-[36px] px-2 py-1 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                  active
+                    ? 'bg-[#F4F2EC] text-[#163828] font-bold'
+                    : 'text-[#C8DDD2] hover:bg-white/10'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">{item.mobileLabel}</span>
+              </button>
+            )
+          })}
         </div>
       </header>
 
-      {/* Desktop Sidebar & Mobile Drawer */}
+      {/* Mobile Tools Backdrop */}
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          className="lg:hidden fixed inset-0 z-40 bg-black/60"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Desktop Technical Sidebar & Mobile Tools Sheet */}
       <aside
+        aria-label="Primary navigation"
         className={`${
-          mobileOpen ? 'fixed inset-0 z-50 flex' : 'hidden'
-        } lg:flex lg:sticky lg:top-0 lg:h-screen lg:w-72 shrink-0 flex-col bg-[#142F23] dark:bg-[#0B1410] text-emerald-50 border-r border-emerald-950/60`}
+          mobileOpen ? 'fixed inset-y-0 right-0 w-80 max-w-[90vw] z-50 flex' : 'hidden'
+        } lg:flex lg:sticky lg:top-0 lg:h-screen lg:w-72 shrink-0 flex-col bg-[#163828] dark:bg-[#0E1713] text-[#E6EFE9] border-l lg:border-l-0 lg:border-r border-[#0F291D] dark:border-[#1F3329]`}
       >
-        {/* Brand */}
-        <div className="p-5 pt-safe flex items-center justify-between border-b border-white/10">
+        {/* Brand Masthead */}
+        <div className="px-4 py-4 pt-safe flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-700 flex items-center justify-center shadow-lg shadow-emerald-950/50">
-              <Trees className="w-6 h-6 text-white" />
+            <div className="w-9 h-9 rounded-lg bg-[#0F291D] border border-[#2C5642] flex items-center justify-center">
+              <Trees className="w-5 h-5 text-[#D97706]" />
             </div>
             <div>
-              <div className="font-display font-bold text-lg tracking-tight text-white leading-none">
+              <div className="font-display font-bold text-base tracking-tight text-white leading-none">
                 ArborCert Studio
               </div>
-              <div className="text-[11px] text-emerald-300/80 mt-1 font-medium">
-                ISA Certified Arborist® Prep
+              <div className="text-[11px] font-mono-code text-[#A7C4B5] mt-1">
+                ISA FIELD MANUAL · REV 2026
               </div>
             </div>
           </div>
           {mobileOpen && (
             <button
+              type="button"
               onClick={() => setMobileOpen(false)}
-              className="lg:hidden p-2 rounded-lg bg-white/10"
+              className="lg:hidden min-w-[44px] min-h-[44px] rounded-lg bg-white/10 flex items-center justify-center cursor-pointer"
+              aria-label="Close navigation menu"
             >
               <X className="w-5 h-5" />
             </button>
           )}
         </div>
 
-        {/* Live Readiness Pill */}
-        <div className="px-4 pt-4">
-          <div className="rounded-2xl bg-white/[0.07] border border-white/10 p-3.5 space-y-2.5">
+        {/* Live Readiness Specification Box */}
+        <div className="px-3.5 pt-3.5">
+          <div className="rounded-xl bg-[#0F291D] dark:bg-[#121D17] border border-[#264B39] dark:border-[#1F3329] p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-200/80">
-                Exam Readiness
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#A7C4B5]">
+                Readiness Index
               </span>
               <span
-                className={`text-xs font-mono-code font-bold px-2 py-0.5 rounded-full ${
+                className={`text-xs font-mono-code tabular-nums font-bold px-2 py-0.5 rounded-md border ${
                   readinessScore >= ISA_PASSING_SCORE
-                    ? 'bg-emerald-400/20 text-emerald-300'
-                    : 'bg-amber-400/20 text-amber-300'
+                    ? 'bg-[#15803D]/25 border-[#22C55E]/40 text-[#86EFAC]'
+                    : 'bg-[#B45309]/25 border-[#D97706]/40 text-[#FCD34D]'
                 }`}
               >
                 {readinessScore}% / {ISA_PASSING_SCORE}%
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-black/30 overflow-hidden">
+            <div className="w-full h-1.5 rounded-sm bg-black/40 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${
-                  readinessScore >= ISA_PASSING_SCORE ? 'bg-emerald-400' : 'bg-amber-400'
+                className={`h-full transition-all duration-500 ${
+                  readinessScore >= ISA_PASSING_SCORE ? 'bg-[#22C55E]' : 'bg-[#D97706]'
                 }`}
                 style={{ width: `${Math.max(4, readinessScore)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-emerald-200/75 pt-0.5">
+            <div className="flex items-center justify-between text-[11px] font-mono-code tabular-nums text-[#B7CEC2] pt-0.5">
               <span className="flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5 text-amber-400" />
-                {progress.studyStreakDays}-day streak
+                <Flame className="w-3.5 h-3.5 text-[#D97706]" />
+                {progress.studyStreakDays}d streak
               </span>
               <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-emerald-300" />
-                {daysUntilExam}d to exam
+                <Calendar className="w-3.5 h-3.5 text-[#A7C4B5]" />
+                T−{daysUntilExam}d
               </span>
             </div>
           </div>
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon
-            const active = activeTab === item.id
-            return (
-              <button
-                key={item.id}
-                onClick={() => {
-                  onSelectTab(item.id)
-                  setMobileOpen(false)
-                }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition cursor-pointer ${
-                  active
-                    ? 'bg-emerald-500/20 text-white border border-emerald-400/35 shadow-sm'
-                    : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white border border-transparent'
-                }`}
-              >
-                <Icon className={`w-5 h-5 shrink-0 ${active ? 'text-emerald-300' : 'text-emerald-400/70'}`} />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold leading-tight truncate">{item.label}</div>
-                  <div className="text-[11px] text-emerald-200/60 truncate">{item.sub}</div>
-                </div>
-                {item.id === 'flashcards' && dueFlashcards > 0 && (
-                  <span className="text-[11px] font-mono-code font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300">
-                    {dueFlashcards}
-                  </span>
-                )}
-              </button>
-            )
-          })}
+        {/* Navigation Sections */}
+        <nav className="flex-1 overflow-y-auto px-3 py-3.5 space-y-4">
+          <div className="space-y-1">
+            <div className="px-2.5 pb-1 text-[10px] font-mono-code font-bold uppercase tracking-widest text-[#8BAE9C]">
+              Core Curriculum
+            </div>
+            {NAV_ITEMS.filter((i) => i.group === 'core').map((item) => {
+              const Icon = item.icon
+              const active = activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTab(item.id)
+                    setMobileOpen(false)
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left transition cursor-pointer border ${
+                    active
+                      ? 'bg-[#F4F2EC] text-[#163828] border-[#D8D5CA] font-semibold'
+                      : 'text-[#D6E6DD] hover:bg-white/[0.06] hover:text-white border-transparent'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active ? 'text-[#163828]' : 'text-[#8BAE9C]'
+                    }`}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold leading-tight truncate">{item.label}</div>
+                    <div
+                      className={`text-[11px] truncate ${
+                        active ? 'text-[#4A5950]' : 'text-[#9BB8A9]'
+                      }`}
+                    >
+                      {item.sub}
+                    </div>
+                  </div>
+                  {item.id === 'flashcards' && dueFlashcards > 0 && (
+                    <span
+                      className={`text-[11px] font-mono-code tabular-nums font-bold px-1.5 py-0.5 rounded-md ${
+                        active
+                          ? 'bg-[#B45309] text-white'
+                          : 'bg-[#B45309]/30 text-[#FCD34D] border border-[#D97706]/40'
+                      }`}
+                    >
+                      {dueFlashcards}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="space-y-1">
+            <div className="px-2.5 pb-1 text-[10px] font-mono-code font-bold uppercase tracking-widest text-[#8BAE9C]">
+              Field Reference &amp; Tools
+            </div>
+            {NAV_ITEMS.filter((i) => i.group === 'tools').map((item) => {
+              const Icon = item.icon
+              const active = activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTab(item.id)
+                    setMobileOpen(false)
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left transition cursor-pointer border ${
+                    active
+                      ? 'bg-[#F4F2EC] text-[#163828] border-[#D8D5CA] font-semibold'
+                      : 'text-[#D6E6DD] hover:bg-white/[0.06] hover:text-white border-transparent'
+                  }`}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 ${
+                      active ? 'text-[#B45309]' : 'text-[#D97706]'
+                    }`}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold leading-tight truncate">{item.label}</div>
+                    <div
+                      className={`text-[11px] truncate ${
+                        active ? 'text-[#4A5950]' : 'text-[#9BB8A9]'
+                      }`}
+                    >
+                      {item.sub}
+                    </div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
         </nav>
 
-        {/* Footer Controls */}
-        <div className="p-4 pb-safe border-t border-white/10 space-y-2.5">
-          {!isStandalone && (
-            <button
-              onClick={() => {
-                setMobileOpen(false)
-                handleInstallClick()
-              }}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-200 text-xs font-bold cursor-pointer"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              Install as Phone App (Offline)
-            </button>
+        {/* Footer Controls + Native Android APK Download Card (Browser Only) */}
+        <div className="p-3.5 pb-safe border-t border-white/10 space-y-2.5">
+          {!isNativeApk && (
+            <div className="rounded-xl bg-[#0F291D] dark:bg-[#121D17] border border-[#2C5642] dark:border-[#1F3329] p-3 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5 text-[#D97706] shrink-0" />
+                    Native Android APK
+                  </div>
+                  <p className="text-[11px] text-[#A7C4B5] leading-snug mt-0.5">
+                    100% offline build with bundled Kokoro neural read-along audio.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <a
+                  href={APK_RELEASE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 min-h-[38px] inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white text-xs font-bold transition"
+                >
+                  <span>Download APK</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+                {!isStandalone && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false)
+                      handleInstallClick()
+                    }}
+                    className="min-h-[38px] px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-[#E6EFE9] cursor-pointer"
+                    title="Add Web App to iOS / Desktop Home Screen"
+                  >
+                    PWA
+                  </button>
+                )}
+              </div>
+            </div>
           )}
-          <div className="flex items-center justify-between text-xs text-emerald-200/70">
-            <span>200 Qs • Offline PWA</span>
+
+          <div className="flex items-center justify-between text-[11px] font-mono-code tabular-nums text-[#A7C4B5]">
+            <span>{ALL_QUESTIONS.length} Qs · ANSI A300-23</span>
             <button
+              type="button"
               onClick={toggleDarkMode}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+              className="min-h-[36px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-white transition cursor-pointer"
             >
               {progress.darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{progress.darkMode ? 'Light' : 'Canopy'}</span>
+              <span>{progress.darkMode ? 'Paper' : 'Canopy'}</span>
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Main Content (extra bottom padding on mobile for thumb tab bar) */}
-      <main className="flex-1 min-w-0 pb-24 lg:pb-8">
+      {/* Main Content */}
+      <main className="flex-1 min-w-0 pb-24 lg:pb-10">
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
           {children}
         </div>
       </main>
 
-      {/* Fixed Mobile Thumb Bottom Navigation Bar */}
+      {/* Fixed Mobile 5-Tab Primary Thumb Bar */}
       <nav
-        aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B1410]/95 backdrop-blur-md border-t border-slate-200 dark:border-emerald-900/70 pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.08)]"
+        aria-label="Primary mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#FFFFFF] dark:bg-[#0E1713] border-t border-[#D8D5CA] dark:border-[#1F3329] pb-safe"
       >
-        <div className="grid grid-cols-5 max-w-lg mx-auto px-1 pt-1.5">
+        <div className="grid grid-cols-5 max-w-lg mx-auto px-1 pt-1">
           {MOBILE_BOTTOM_TABS.map((tabId) => {
             const item = NAV_ITEMS.find((n) => n.id === tabId)!
             const Icon = item.icon
@@ -305,23 +539,28 @@ export const Layout: React.FC<LayoutProps> = ({
             return (
               <button
                 key={tabId}
+                type="button"
                 onClick={() => onSelectTab(tabId)}
-                className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl transition touch-manipulation cursor-pointer ${
+                aria-current={active ? 'page' : undefined}
+                className={`relative min-h-[48px] flex flex-col items-center justify-center py-1 rounded-lg transition touch-manipulation cursor-pointer ${
                   active
-                    ? 'text-[#1B4332] dark:text-emerald-300 font-bold'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'text-[#163828] dark:text-[#86EFAC] font-bold'
+                    : 'text-[#4A5950] dark:text-[#98ADA2]'
                 }`}
               >
                 <div
-                  className={`p-1 rounded-xl transition ${
-                    active ? 'bg-emerald-100 dark:bg-emerald-900/60' : ''
+                  className={`px-2.5 py-0.5 rounded-md transition ${
+                    active ? 'bg-[#163828]/10 dark:bg-[#1F3329]' : ''
                   }`}
                 >
                   <Icon className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] mt-0.5 leading-none">{item.mobileLabel}</span>
                 {tabId === 'flashcards' && dueFlashcards > 0 && (
-                  <span className="absolute top-0.5 right-3 w-2 h-2 rounded-full bg-amber-500" />
+                  <span
+                    className="absolute top-1 right-3 w-2 h-2 rounded-full bg-[#B45309]"
+                    aria-label={`${dueFlashcards} flashcards due`}
+                  />
                 )}
               </button>
             )
@@ -329,60 +568,80 @@ export const Layout: React.FC<LayoutProps> = ({
         </div>
       </nav>
 
-      {/* Add to Home Screen Helper Modal */}
-      {showInstallModal && (
+      {/* Add to Home Screen Helper Modal (Browser Only) */}
+      {showInstallModal && !isNativeApk && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="install-dialog-title"
           onClick={() => setShowInstallModal(false)}
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-800 p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-6 shadow-lg space-y-4"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#143326] text-emerald-300 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg bg-[#163828] text-white flex items-center justify-center">
                   <Smartphone className="w-5 h-5" />
                 </div>
-                <h3 className="font-display text-lg font-bold">Install on Your Phone</h3>
+                <h2 id="install-dialog-title" className="font-display text-lg font-bold">
+                  Offline Field Installation
+                </h2>
               </div>
               <button
+                type="button"
                 onClick={() => setShowInstallModal(false)}
-                className="p-1.5 rounded-lg bg-slate-100 dark:bg-emerald-950 cursor-pointer"
+                aria-label="Close installation instructions"
+                className="min-w-[40px] min-h-[40px] rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Add <strong>ArborCert Studio</strong> to your phone’s Home Screen so it launches full-screen like a native app and caches your study guide, flashcards, and 200-question bank for <strong>offline study</strong>.
+            <p className="text-xs text-[#4A5950] dark:text-[#98ADA2] leading-relaxed">
+              Install <strong>ArborCert Studio</strong> for offline field study. On Android, we recommend the signed native APK so all 10 chapters of Kokoro neural narration run offline without browser cache eviction.
             </p>
             <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612] space-y-1.5">
-                <div className="font-bold flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
-                  <Share className="w-3.5 h-3.5" /> iPhone (Safari)
+              <div className="p-3.5 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] space-y-2">
+                <div className="font-bold flex items-center justify-between text-[#163828] dark:text-[#86EFAC]">
+                  <span className="flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5" /> Android Native Package (.apk)
+                  </span>
+                  <span className="text-[10px] font-mono-code px-1.5 py-0.5 rounded-md bg-[#B45309]/15 text-[#B45309] dark:text-[#FCD34D]">
+                    RECOMMENDED
+                  </span>
                 </div>
-                <ol className="list-decimal list-inside space-y-1 text-slate-600 dark:text-slate-300">
-                  <li>Open this link in <strong>Safari</strong>.</li>
-                  <li>Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom.</li>
-                  <li>Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</li>
-                </ol>
+                <p className="text-[#4A5950] dark:text-[#98ADA2]">
+                  Self-contained Android package (`com.seasonedtree.arborcert`) with bundled neural audio and JSON backup support.
+                </p>
+                <a
+                  href={APK_RELEASE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[40px] w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold transition"
+                >
+                  <span>Download Latest Android APK</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612] space-y-1.5">
-                <div className="font-bold flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
-                  <Download className="w-3.5 h-3.5" /> Android (Chrome)
+
+              <div className="p-3.5 rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] space-y-1.5">
+                <div className="font-bold flex items-center gap-1.5 text-[#163828] dark:text-[#86EFAC]">
+                  <Share className="w-3.5 h-3.5" /> iPhone / iPad (Safari PWA)
                 </div>
-                <ol className="list-decimal list-inside space-y-1 text-slate-600 dark:text-slate-300">
-                  <li>Open this link in <strong>Chrome</strong>.</li>
-                  <li>Tap the <strong>⋮ menu</strong> in the top-right corner.</li>
-                  <li>Tap <strong>Add to Home screen</strong> / <strong>Install app</strong>.</li>
+                <ol className="list-decimal list-inside space-y-1 text-[#4A5950] dark:text-[#98ADA2]">
+                  <li>Open this page in <strong>Safari</strong>.</li>
+                  <li>Tap <strong>Share</strong>, then select <strong>Add to Home Screen</strong>.</li>
                 </ol>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setShowInstallModal(false)}
-              className="w-full py-3 rounded-xl bg-[#1B4332] text-white font-bold text-sm cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white font-bold text-sm cursor-pointer"
             >
-              Got It
+              Close
             </button>
           </div>
         </div>

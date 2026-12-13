@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
+  Bookmark,
   CheckCircle2,
+  Eye,
   Keyboard,
   Layers,
   RotateCcw,
-  Sparkles,
-  Sparkle,
 } from 'lucide-react'
 import { DOMAINS, DOMAIN_MAP } from '../data/domains'
 import { FLASHCARDS } from '../data/flashcards'
@@ -63,7 +63,6 @@ export const Flashcards: React.FC = () => {
     }
   }
 
-  // Keyboard shortcuts: Space to flip, 1-4 to rate when flipped
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -92,111 +91,138 @@ export const Flashcards: React.FC = () => {
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2.5">
-            <Layers className="w-7 h-7 text-emerald-700 dark:text-emerald-400" />
-            SM-2 Spaced Repetition Deck
+          <div className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#B45309] dark:text-[#FCD34D]">
+            ACTIVE RECALL · SUPERMEMO-2 INTERVAL ENGINE
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2.5 mt-0.5">
+            <Layers className="w-7 h-7 text-[#163828] dark:text-[#86EFAC]" />
+            SM-2 Technical Flashcards
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            100 high-yield ISA terminology, standards, and field-number cards scheduled intelligently.
+          <p className="text-sm text-[#4A5950] dark:text-[#98ADA2] mt-1">
+            {FLASHCARDS.length} high-yield ISA standards, knots, nutrient mobility rules, and ANSI specifications.
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-mono-code">
-          <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900">
-            Due: <strong className="text-amber-700 dark:text-amber-400">{dueCount}</strong>
+        <div className="flex items-center gap-2 text-xs font-mono-code tabular-nums">
+          <div className="px-3 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329]">
+            Due: <strong className="text-[#B45309] dark:text-[#FCD34D]">{dueCount}</strong>
           </div>
-          <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900">
-            Mastered: <strong className="text-emerald-700 dark:text-emerald-400">{masteredCount}/{FLASHCARDS.length}</strong>
+          <div className="px-3 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329]">
+            Mastered:{' '}
+            <strong className="text-[#15803D] dark:text-[#86EFAC]">
+              {masteredCount}/{FLASHCARDS.length}
+            </strong>
           </div>
-          <div className="px-3 py-2 rounded-xl bg-white dark:bg-[#13201A] border border-slate-200 dark:border-emerald-900">
-            Today: <strong>{sessionReviewed}</strong>
+          <div className="px-3 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329]">
+            Session: <strong>{sessionReviewed}</strong>
           </div>
         </div>
       </header>
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#13201A] border border-slate-200/80 dark:border-emerald-900/60 p-3.5 shadow-sm">
+      {/* Filter Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-3.5">
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => {
               setQueueMode('due')
               setCardIndex(0)
               setFlipped(false)
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-code tabular-nums font-bold transition cursor-pointer ${
               queueMode === 'due'
-                ? 'bg-[#1B4332] text-white'
-                : 'bg-slate-100 dark:bg-[#0D1612] text-slate-600 dark:text-slate-300'
+                ? 'bg-[#163828] text-white'
+                : 'bg-[#F4F2EC] dark:bg-[#0C1310] text-[#4A5950] dark:text-[#98ADA2] border border-[#D8D5CA] dark:border-[#1F3329]'
             }`}
           >
             Due Queue ({dueCount})
           </button>
           <button
+            type="button"
             onClick={() => {
               setQueueMode('all')
               setCardIndex(0)
               setFlipped(false)
             }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+            className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-mono-code tabular-nums font-bold transition cursor-pointer ${
               queueMode === 'all'
-                ? 'bg-[#1B4332] text-white'
-                : 'bg-slate-100 dark:bg-[#0D1612] text-slate-600 dark:text-slate-300'
+                ? 'bg-[#163828] text-white'
+                : 'bg-[#F4F2EC] dark:bg-[#0C1310] text-[#4A5950] dark:text-[#98ADA2] border border-[#D8D5CA] dark:border-[#1F3329]'
             }`}
           >
-            Browse All ({FLASHCARDS.length})
+            Full Deck ({FLASHCARDS.length})
           </button>
         </div>
 
-        <select
-          value={domainFilter}
-          onChange={(e) => {
-            setDomainFilter(e.target.value as DomainId | 'all')
-            setCardIndex(0)
-            setFlipped(false)
-          }}
-          className="rounded-xl bg-[#F6F5F0] dark:bg-[#0D1612] border border-slate-200 dark:border-emerald-900 px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600"
-        >
-          <option value="all">All 10 ISA Domains</option>
-          {DOMAINS.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.number}. {d.name} ({d.weight}%)
-            </option>
-          ))}
-        </select>
+        <div>
+          <label htmlFor="flashcard-domain-select" className="sr-only">
+            Filter flashcards by ISA domain
+          </label>
+          <select
+            id="flashcard-domain-select"
+            value={domainFilter}
+            onChange={(e) => {
+              setDomainFilter(e.target.value as DomainId | 'all')
+              setCardIndex(0)
+              setFlipped(false)
+            }}
+            className="min-h-[40px] rounded-lg bg-[#F4F2EC] dark:bg-[#0C1310] border border-[#D8D5CA] dark:border-[#1F3329] px-3 py-1.5 text-xs font-semibold"
+          >
+            <option value="all">All 10 ISA Domains</option>
+            {DOMAINS.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.number}. {d.name} ({d.weight}%)
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Card Stage */}
       {!currentCard ? (
-        <div className="rounded-3xl bg-white dark:bg-[#13201A] border border-emerald-200 dark:border-emerald-800 p-12 text-center space-y-4 shadow-sm">
-          <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
-          <h2 className="font-display text-2xl font-bold">All caught up for now!</h2>
-          <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-            You have zero flashcards due in this filter. Switch to <strong>Browse All</strong> to cram extra cards or move over to Practice Quizzes.
+        <div
+          role="status"
+          className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-10 text-center space-y-4"
+        >
+          <CheckCircle2 className="w-12 h-12 text-[#15803D] mx-auto" />
+          <h2 className="font-display text-2xl font-bold">Due Queue Complete</h2>
+          <p className="text-sm text-[#4A5950] dark:text-[#98ADA2] max-w-md mx-auto">
+            Zero cards remain due in this domain filter. Switch to <strong>Full Deck</strong> for extra review or test yourself in Practice Studio.
           </p>
           <button
+            type="button"
             onClick={() => setQueueMode('all')}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1B4332] text-white text-sm font-bold cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#163828] text-white text-sm font-bold cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
-            Review All Cards
+            Browse Full Deck
           </button>
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+          <div className="flex items-center justify-between text-xs font-mono-code tabular-nums text-[#4A5950] dark:text-[#98ADA2] px-1">
             <span>
-              Card <strong>{(cardIndex % filteredCards.length) + 1}</strong> of{' '}
-              <strong>{filteredCards.length}</strong> in queue
+              CARD {(cardIndex % filteredCards.length) + 1} / {filteredCards.length}
             </span>
             <span className="flex items-center gap-1.5">
               <Keyboard className="w-3.5 h-3.5" />
-              Space = Flip • Keys 1–4 = Rate
+              Space = Flip · Keys 1–4 = Rate
             </span>
           </div>
 
-          {/* 3D Flip Card (Tap to Flip • Swipe Left=Again / Right=Good when flipped) */}
+          {/* 3D Archival Index Card */}
           <div
+            role="button"
+            tabIndex={0}
+            aria-label={
+              flipped
+                ? 'Flashcard answer side. Activate to flip back to prompt.'
+                : 'Flashcard prompt side. Activate to reveal ISA exam answer.'
+            }
             onClick={() => {
               if (Math.abs(swipeDelta) < 10) setFlipped((f) => !f)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') setFlipped((f) => !f)
             }}
             onTouchStart={(e) => {
               setTouchStartX(e.touches[0].clientX)
@@ -214,112 +240,137 @@ export const Flashcards: React.FC = () => {
               setSwipeDelta(0)
             }}
             style={{
-              transform: flipped && swipeDelta !== 0 ? `translateX(${Math.max(-90, Math.min(90, swipeDelta * 0.6))}px)` : undefined,
+              transform:
+                flipped && swipeDelta !== 0
+                  ? `translateX(${Math.max(-90, Math.min(90, swipeDelta * 0.6))}px)`
+                  : undefined,
             }}
             className="perspective-1000 cursor-pointer select-none touch-pan-y transition-transform"
           >
             <div
-              className={`relative min-h-[320px] sm:min-h-[350px] w-full transition-transform duration-500 preserve-3d ${
+              className={`relative min-h-[320px] sm:min-h-[340px] w-full transition-transform duration-500 preserve-3d ${
                 flipped ? 'rotate-y-180' : ''
               }`}
             >
               {/* FRONT */}
-              <div className="absolute inset-0 backface-hidden rounded-3xl bg-white dark:bg-[#13201A] border-2 border-slate-200/90 dark:border-emerald-900/80 p-7 sm:p-10 shadow-lg flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="px-3 py-1 rounded-full text-xs font-bold text-white"
-                    style={{ backgroundColor: DOMAIN_MAP[currentCard.domainId].color }}
-                  >
+              <div className="absolute inset-0 backface-hidden rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-6 sm:p-9 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#D8D5CA] dark:border-[#1F3329]">
+                  <span className="px-2.5 py-1 rounded-md text-xs font-mono-code font-bold bg-[#163828] text-white">
+                    D{DOMAIN_MAP[currentCard.domainId].number} ·{' '}
                     {DOMAIN_MAP[currentCard.domainId].shortName}
                   </span>
-                  <span className="text-xs font-mono-code text-slate-400">
+                  <span className="text-xs font-mono-code text-[#4A5950] dark:text-[#98ADA2]">
                     {currentCard.tag}
                   </span>
                 </div>
 
                 <div className="my-auto py-6 text-center">
-                  <div className="text-[11px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-3">
-                    Active Recall Question
+                  <div className="text-[11px] font-mono-code font-bold uppercase tracking-widest text-[#B45309] dark:text-[#FCD34D] mb-3">
+                    FIELD RECALL PROMPT
                   </div>
-                  <p className="font-display text-xl sm:text-2xl font-semibold leading-snug text-[#14231B] dark:text-white">
+                  <p className="font-display text-xl sm:text-2xl font-semibold leading-snug text-[#14231B] dark:text-[#E6EFE9]">
                     {currentCard.front}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-slate-100 dark:border-emerald-900/50">
+                <div className="flex items-center justify-between text-xs font-mono-code tabular-nums text-[#4A5950] dark:text-[#98ADA2] pt-3 border-t border-[#D8D5CA] dark:border-[#1F3329]">
                   <span>
                     {currentState
-                      ? `Interval: ${currentState.interval < 1 ? '<1d' : `${currentState.interval}d`} • Ease ${currentState.easeFactor}`
-                      : 'New Card'}
+                      ? `Interval: ${currentState.interval < 1 ? '<1d' : `${currentState.interval}d`} · EF ${currentState.easeFactor}`
+                      : 'Unseen Card'}
                   </span>
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                    Click card or press Space to reveal →
+                  <span className="font-sans font-bold text-[#163828] dark:text-[#86EFAC]">
+                    Tap or Space to flip →
                   </span>
                 </div>
               </div>
 
               {/* BACK */}
-              <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-3xl bg-gradient-to-br from-[#143326] to-[#1B4332] text-white border-2 border-emerald-500/40 p-7 sm:p-10 shadow-xl flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/15 text-emerald-200">
-                    ISA Exam Answer
+              <div className="absolute inset-0 backface-hidden rotate-y-180 rounded-xl bg-[#163828] text-[#E6EFE9] border border-[#2C5642] p-6 sm:p-9 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/15">
+                  <span className="px-2.5 py-1 rounded-md text-xs font-mono-code font-bold bg-[#0F291D] text-[#FCD34D] border border-[#2C5642]">
+                    OFFICIAL ISA EXAM SPECIFICATION
                   </span>
-                  <span className="text-xs font-mono-code text-emerald-300/80">
+                  <span className="text-xs font-mono-code text-[#A7C4B5]">
                     {currentCard.tag}
                   </span>
                 </div>
 
                 <div className="my-auto py-4 text-center space-y-4">
-                  <p className="text-lg sm:text-xl font-medium leading-relaxed text-white">
+                  <p className="text-base sm:text-xl font-medium leading-relaxed text-white">
                     {currentCard.back}
                   </p>
                   {currentCard.memoryHook && (
-                    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-400/20 border border-amber-300/35 text-xs text-amber-200">
-                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#0F291D] border border-[#D97706]/40 text-xs text-[#FCD34D] text-left">
+                      <Bookmark className="w-3.5 h-3.5 shrink-0" />
                       <span>
-                        <strong>Memory Cue:</strong> {currentCard.memoryHook}
+                        <strong>Field Mnemonic:</strong> {currentCard.memoryHook}
                       </span>
                     </div>
                   )}
                 </div>
 
-                <div className="text-center text-xs text-emerald-200/75 pt-2 border-t border-white/10">
-                  Rate how easily you recalled this below to optimize your SM-2 review interval
+                <div className="text-center text-xs text-[#A7C4B5] pt-2 border-t border-white/15">
+                  Select recall rating below (1–4) to schedule next SM-2 review
                 </div>
               </div>
             </div>
           </div>
 
-          {/* SM-2 Rating Buttons */}
+          {/* SM-2 Rating Controls */}
           {flipped ? (
-            <div className="grid grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {(
                 [
-                  { r: 1, label: 'Again', sub: '~15 min', cls: 'bg-rose-600 hover:bg-rose-500 text-white' },
-                  { r: 2, label: 'Hard', sub: '1–3 days', cls: 'bg-amber-600 hover:bg-amber-500 text-white' },
-                  { r: 3, label: 'Good', sub: '1–6+ days', cls: 'bg-emerald-700 hover:bg-emerald-600 text-white' },
-                  { r: 4, label: 'Easy', sub: '4–10+ days', cls: 'bg-sky-700 hover:bg-sky-600 text-white' },
+                  {
+                    r: 1,
+                    label: 'Again',
+                    sub: '~15 min',
+                    cls: 'bg-[#991B1B] hover:bg-[#7F1D1D] text-white',
+                  },
+                  {
+                    r: 2,
+                    label: 'Hard',
+                    sub: '1–3 days',
+                    cls: 'bg-[#B45309] hover:bg-[#92400E] text-white',
+                  },
+                  {
+                    r: 3,
+                    label: 'Good',
+                    sub: '1–6+ days',
+                    cls: 'bg-[#163828] hover:bg-[#0F291D] text-white',
+                  },
+                  {
+                    r: 4,
+                    label: 'Easy',
+                    sub: '4–10+ days',
+                    cls: 'bg-[#15803D] hover:bg-[#166534] text-white',
+                  },
                 ] as const
               ).map((btn) => (
                 <button
                   key={btn.r}
+                  type="button"
                   onClick={() => handleRate(btn.r)}
-                  className={`py-3 px-2 rounded-2xl font-bold text-sm transition shadow-sm cursor-pointer flex flex-col items-center ${btn.cls}`}
+                  className={`min-h-[52px] py-2.5 px-3 rounded-lg font-bold text-sm transition cursor-pointer flex flex-col items-center justify-center ${btn.cls}`}
                 >
-                  <span>
+                  <span className="font-mono-code">
                     [{btn.r}] {btn.label}
                   </span>
-                  <span className="text-[11px] font-normal opacity-85">{btn.sub}</span>
+                  <span className="text-[11px] font-mono-code font-normal opacity-85">
+                    {btn.sub}
+                  </span>
                 </button>
               ))}
             </div>
           ) : (
             <button
+              type="button"
               onClick={() => setFlipped(true)}
-              className="w-full py-3.5 rounded-2xl bg-[#1B4332] hover:bg-[#143326] text-white font-bold text-sm transition shadow-md cursor-pointer flex items-center justify-center gap-2"
+              className="w-full min-h-[48px] py-3 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white font-bold text-sm transition cursor-pointer flex items-center justify-center gap-2"
             >
-              <Sparkle className="w-4 h-4" />
-              Show Answer (Space)
+              <Eye className="w-4 h-4" />
+              Reveal Specification (Space)
             </button>
           )}
         </div>

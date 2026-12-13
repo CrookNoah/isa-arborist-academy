@@ -11,7 +11,7 @@ import {
   RotateCw,
   SkipBack,
   SkipForward,
-  Sparkles,
+  Crosshair,
 } from 'lucide-react'
 import type { AudioBlock } from './ReadAlongText'
 
@@ -222,7 +222,7 @@ export const NarratorBar: React.FC<NarratorBarProps> = ({
                     : 'bg-white/5 border-white/10 text-white/60'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Crosshair className="w-3.5 h-3.5" />
                 Follow {autoScroll ? 'ON' : 'OFF'}
               </button>
 

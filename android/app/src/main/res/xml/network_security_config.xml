@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Network security policy for ArborCert ISA:
+  - Public internet AI APIs (https://api.x.ai, https://generativelanguage.googleapis.com)
+    and external browser links use TLS/HTTPS.
+  - Why base-config enables cleartextTrafficPermitted="true" at the OS socket layer:
+    Android's <domain-config> XML schema only matches exact hostnames (and DNS subdomains)
+    or single static IP literals — it does NOT support CIDR ranges (10.0.0.0/8,
+    172.16.0.0/12, 192.168.0.0/16, or Crook Tether / Tailscale CGNAT 100.64.0.0/10).
+    Allowing cleartext at the socket layer while strictly blocking non-private / non-Tether
+    cleartext HTTP requests inside MainActivity's WebViewClient.shouldInterceptRequest
+    lets users connect to any local Ollama (:11434) or LM Studio (:1234) host over LAN or
+    Crook Tether without self-signed TLS setup, while still enforcing HTTPS for all public
+    internet traffic.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">local</domain>
+        <domain includeSubdomains="true">lan</domain>
+        <domain includeSubdomains="true">ts.net</domain>
+    </domain-config>
+</network-security-config>

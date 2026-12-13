@@ -4,6 +4,8 @@ dist
 *.log
 *.keystore
 *.jks
+*.p12
+*.apk
 .env
 .env.*
 android/.gradle
