@@ -17,9 +17,13 @@ export type NavTab =
   | 'lab'
   | 'practice'
   | 'exam'
+  | 'reference'
+  | 'tutor'
   | 'tracker'
 
 export type Difficulty = 'foundational' | 'exam' | 'hard'
+
+export type ExamForm = 'A' | 'B' | 'mixed'
 
 export interface DomainMeta {
   id: DomainId
@@ -58,7 +62,7 @@ export interface StudyChapter {
   standardsBadge: string
   keyNumbers: KeyNumber[]
   sections: StudySection[]
-  diagramType?: 'codit' | 'pruning' | 'traq' | null
+  diagramType?: 'codit' | 'pruning' | 'traq' | 'rigging' | 'soil' | null
   examTips: string[]
 }
 
@@ -89,6 +93,55 @@ export interface Question {
   explanation: string
   reference: string
   topic: string
+  form?: 'A' | 'B'
+}
+
+export interface TreeSpeciesProfile {
+  id: string
+  commonName: string
+  scientificName: string
+  family: string
+  group: 'hardwood-opposite' | 'hardwood-alternate' | 'conifer' | 'palm-monocot' | 'gymnosperm-deciduous'
+  regions: ('national-isa' | 'upstate-sc-southeast')[]
+  arrangement: 'Opposite' | 'Alternate' | 'Whorled' | 'Fascicle / Needle' | 'Spiral Frond'
+  leafTrait: string
+  barkAndFruit: string
+  siteAndSoil: string
+  keyPestsAndExamNotes: string
+}
+
+export interface PestDisorderProfile {
+  id: string
+  name: string
+  scientificOrAgent: string
+  category: 'insect-borer' | 'insect-sucking' | 'insect-defoliator' | 'fungal-vascular' | 'fungal-decay-foliar' | 'bacterial' | 'abiotic'
+  regions: ('national-isa' | 'upstate-sc-southeast')[]
+  hosts: string
+  diagnosticSigns: string
+  symptoms: string
+  managementExamRule: string
+}
+
+export interface GlossaryEntry {
+  term: string
+  domainId: DomainId
+  definition: string
+  standardOrRef?: string
+}
+
+export type AIProviderType = 'grok' | 'gemini' | 'local-openai'
+
+export interface AIConfig {
+  provider: AIProviderType
+  apiKey: string // Stored strictly in local device storage, never in repo
+  baseUrl: string // Used for local Tether Ollama / LM Studio or custom OpenAI-compatible endpoint
+  model: string
+}
+
+export interface AITutorSeed {
+  title: string
+  domainId?: DomainId
+  prompt: string
 }
 
 export interface DomainScoreBreakdown {
@@ -101,6 +154,7 @@ export interface DomainScoreBreakdown {
 export interface AttemptRecord {
   id: string
   mode: 'practice' | 'diagnostic' | 'mock-100' | 'simulated-200'
+  examForm?: ExamForm
   date: number
   durationSeconds: number
   totalQuestions: number

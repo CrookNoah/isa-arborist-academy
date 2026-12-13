@@ -1,5 +1,5 @@
 import { DOMAINS } from '../domains'
-import type { DomainId, Question } from '../../types'
+import type { DomainId, ExamForm, Question } from '../../types'
 import { SAFE_WORK_PRACTICES_QUESTIONS } from './safeWorkPractices'
 import { PRUNING_QUESTIONS } from './pruning'
 import { TREE_BIOLOGY_QUESTIONS } from './treeBiology'
@@ -46,14 +46,22 @@ export function shuffleArray<T>(arr: T[]): T[] {
  * For 200 questions: exact 30/28/22/22/18/18/18/18/14/12 split.
  * For 100 questions: exact 15/14/11/11/9/9/9/9/7/6 split.
  */
-export function buildProportionalExam(totalCount: 20 | 50 | 100 | 200): Question[] {
+export function buildProportionalExam(
+  totalCount: 20 | 50 | 100 | 200,
+  form: ExamForm = 'mixed'
+): Question[] {
   const selected: Question[] = []
   const byDomain = new Map<DomainId, Question[]>()
+  const poolSource =
+    form === 'mixed'
+      ? ALL_QUESTIONS
+      : ALL_QUESTIONS.filter((q) => (q.form ?? 'A') === form)
+  const effectiveSource = poolSource.length >= totalCount ? poolSource : ALL_QUESTIONS
 
   for (const d of DOMAINS) {
     byDomain.set(
       d.id,
-      shuffleArray(ALL_QUESTIONS.filter((q) => q.domainId === d.id))
+      shuffleArray(effectiveSource.filter((q) => q.domainId === d.id))
     )
   }
 
