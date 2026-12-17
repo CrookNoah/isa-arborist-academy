@@ -4,12 +4,14 @@ import {
   BookMarked,
   Bot,
   Bug,
+  ClipboardList,
   FileText,
   Search,
   ShieldCheck,
   Trees,
   X,
 } from 'lucide-react'
+import { CHEAT_SHEETS } from '../data/cheatSheets'
 import { DOMAINS, DOMAIN_MAP } from '../data/domains'
 import { GLOSSARY_ENTRIES } from '../data/glossary'
 import { PEST_DISORDER_PROFILES, SPECIES_PROFILES } from '../data/speciesGuide'
@@ -18,13 +20,14 @@ import type {
   DomainId,
   PestDisorderProfile,
 } from '../types'
+import { CheatSheetsView } from './CheatSheetsView'
 
 interface ReferenceManualProps {
   onAskTutor?: (seed: AITutorSeed) => void
   onNavigateDomain?: (domainId: DomainId) => void
 }
 
-type ManualSection = 'species' | 'pests' | 'glossary'
+type ManualSection = 'species' | 'pests' | 'glossary' | 'cheatsheets'
 type RegionFilter = 'all' | 'upstate-sc-southeast' | 'national-isa'
 type SpeciesGroupFilter = 'all' | 'opposite' | 'alternate' | 'conifer'
 type PestCategoryFilter = 'all' | PestDisorderProfile['category']
@@ -108,9 +111,9 @@ const ANSI_A300_CLAUSES = [
   },
   {
     clause: 'Clause 15',
-    legacy: 'Companion BMPs',
-    topic: 'Urban Forest & Program Specifications',
-    spec: 'Align municipal ordinances, tree inventories, CTLA appraisal (Replacement Cost vs. Trunk Formula Technique), and ISA Best Management Practices ("how-to" companion guides to ANSI A300 "what-to").',
+    legacy: 'Consolidated Glossary',
+    topic: 'Industry Definitions',
+    spec: 'Authoritative consolidated definitions of arboricultural terms used across Clauses 1–14 (distinguishing ANSI A300 performance standards "what-to" from ISA BMPs "how-to" and site-specific contract specifications).',
   },
 ]
 
@@ -243,11 +246,11 @@ export const ReferenceManual: React.FC<ReferenceManualProps> = ({
           </p>
         </div>
 
-        {/* 3 Primary Sub-View Tabs */}
+        {/* 4 Primary Sub-View Tabs */}
         <div
           role="tablist"
           aria-label="Field Manual Sections"
-          className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-[#FFFFFF] dark:bg-[#121D17] p-1.5 rounded-xl border border-[#D8D5CA] dark:border-[#1F3329]"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 bg-[#FFFFFF] dark:bg-[#121D17] p-1.5 rounded-xl border border-[#D8D5CA] dark:border-[#1F3329]"
         >
           <button
             type="button"
@@ -306,6 +309,26 @@ export const ReferenceManual: React.FC<ReferenceManualProps> = ({
             </span>
             <span className="font-mono-code tabular-nums opacity-85">
               {GLOSSARY_ENTRIES.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={section === 'cheatsheets'}
+            onClick={() => setSection('cheatsheets')}
+            className={`min-h-[44px] px-4 py-2 rounded-lg text-xs font-bold flex items-center justify-between gap-2 transition cursor-pointer ${
+              section === 'cheatsheets'
+                ? 'bg-[#163828] text-white'
+                : 'text-[#4A5950] dark:text-[#98ADA2] hover:bg-[#F4F2EC] dark:hover:bg-[#0C1310]'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <ClipboardList className="w-4 h-4" />
+              Cheat Sheets
+            </span>
+            <span className="font-mono-code tabular-nums opacity-85">
+              {CHEAT_SHEETS.length}
             </span>
           </button>
         </div>
@@ -973,6 +996,16 @@ export const ReferenceManual: React.FC<ReferenceManualProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {/* =====================================================================
+          SUB-VIEW 4: INSTANT HIGH-YIELD EXAM CHEAT SHEETS
+          ===================================================================== */}
+      {section === 'cheatsheets' && (
+        <CheatSheetsView
+          onAskTutor={onAskTutor}
+          onNavigateDomain={onNavigateDomain}
+        />
       )}
     </div>
   )

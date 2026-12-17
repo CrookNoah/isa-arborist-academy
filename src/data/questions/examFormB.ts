@@ -1390,7 +1390,7 @@ export const EXAM_FORM_B_QUESTIONS: Question[] = [
     ],
     correctIndex: 2,
     explanation: 'A Level 1 Limited Visual Assessment (walk-by, drive-by, or aerial patrol) evaluates trees from a limited perspective to efficiently screen large populations for obvious high-priority defects that warrant either immediate mitigation or a closer Level 2/Level 3 inspection.',
-    reference: 'ANSI A300 Clause 9 / TRAQ Manual • Levels of Assessment',
+    reference: 'ANSI A300 Clause 13 / TRAQ Manual • Levels of Assessment',
     form: 'B',
   },
   {
@@ -1526,7 +1526,7 @@ export const EXAM_FORM_B_QUESTIONS: Question[] = [
     ],
     correctIndex: 0,
     explanation: 'Resistance micro-drilling drives a thin (~1.5–3 mm) spade-tipped needle into wood to plot precise linear density/resistance profiles of sound shell thickness vs. decay/voids, but each drill path physically punctures internal CODIT barrier zones—unlike non-invasive acoustic tomography, which maps a 2D cross-section around the stem circumference.',
-    reference: 'ANSI A300 Clause 9 & TRAQ Manual • Level 3 Decay Detection Tools',
+    reference: 'ANSI A300 Clause 13 & TRAQ Manual • Level 3 Decay Detection Tools',
     form: 'B',
   },
   {
@@ -1730,7 +1730,7 @@ export const EXAM_FORM_B_QUESTIONS: Question[] = [
     ],
     correctIndex: 0,
     explanation: 'Over a 200-year horizon, virtually every tree’s likelihood of failure approaches certainty; over the next 24 hours, it may be Improbable. Defining an explicit time frame (typically 1–5 years, agreed upon with the client) anchors Likelihood of Failure and Target Impact probabilities meaningfully.',
-    reference: 'ANSI A300 Clause 9 & ISA TRAQ Manual • Time Frame Requirement',
+    reference: 'ANSI A300 Clause 13 & ISA TRAQ Manual • Time Frame Requirement',
     form: 'B',
   },
   {
@@ -2698,7 +2698,7 @@ export const EXAM_FORM_B_QUESTIONS: Question[] = [
     ],
     correctIndex: 0,
     explanation: 'ANSI A300 structures tree preservation across six integrated project phases: (1) Planning (inventory & suitability assessment before site layout locks in), (2) Design (aligning footprints/utilities around TPZs and writing the Tree Preservation Plan), (3) Pre-Construction (erecting TPZ fencing, mulch, clearance/root pruning), (4) Construction (monitoring compliance), (5) Landscape/Post-Construction, and (6) Post-occupancy Maintenance/Monitoring.',
-    reference: 'ANSI A300 Clause 12 & Study Guide Ch. 15 • Construction Project Phases',
+    reference: 'ANSI A300 Clause 9 & Study Guide Ch. 15 • Construction Project Phases',
     form: 'B',
   },
   {
@@ -2817,7 +2817,7 @@ export const EXAM_FORM_B_QUESTIONS: Question[] = [
     ],
     correctIndex: 1,
     explanation: 'Supersonic air excavation tools (pneumatic soil knives) blow soil away from living roots without stripping bark or severing ≥ 1/2-inch roots! Opening a narrow exploratory air-trench during the Design phase reveals exact root positions and depths, enabling structural engineers to shift pier locations and span suspended grade beams harmlessly over major structural roots.',
-    reference: 'ANSI A300 Clause 12 & ISA Construction BMP • Exploratory Root Excavation',
+    reference: 'ANSI A300 Clauses 9 & 12 & ISA Construction BMP • Exploratory Root Excavation',
     form: 'B',
   },
   {
@@ -2936,7 +2936,7 @@ export const EXAM_FORM_B_QUESTIONS: Question[] = [
     ],
     correctIndex: 1,
     explanation: 'Demolition frequently causes catastrophic root tearing before builders even think about tree protection! When removing old slabs/asphalt inside a future TPZ, erect TPZ fencing around lawn areas FIRST, keep machinery parked on the intact pavement backing out as broken pieces are lifted carefully upward (leaving root-colonized base gravel undisturbed if roots weave through it, or hand/air clearing), and cover exposed surface roots immediately against sun drying.',
-    reference: 'ANSI A300 Clause 12 & ISA Construction BMP • Demolition Inside TPZs',
+    reference: 'ANSI A300 Clause 9 & ISA Construction BMP • Demolition Inside TPZs',
     form: 'B',
   },
   {

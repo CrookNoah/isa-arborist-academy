@@ -11,6 +11,7 @@ import {
   Play,
   PlayCircle,
   ShieldCheck,
+  Truck,
   Volume2,
 } from 'lucide-react'
 import { DOMAINS, DOMAIN_MAP } from '../data/domains'
@@ -30,11 +31,14 @@ import {
   type AudioBlock,
   type ChapterAudioManifest,
 } from './ReadAlongText'
+import { TruckModeOverlay } from './TruckModeOverlay'
 
 interface StudyGuideProps {
   initialDomainId?: DomainId
   onDrillDomain: (domainId: DomainId) => void
   onAskTutor?: (seed: AITutorSeed) => void
+  autoOpenTruckMode?: boolean
+  onTruckModeClosed?: () => void
 }
 
 const SPEEDS = [0.85, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0]
@@ -62,14 +66,22 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
   initialDomainId,
   onDrillDomain,
   onAskTutor,
+  autoOpenTruckMode,
+  onTruckModeClosed,
 }) => {
   const [selectedDomain, setSelectedDomain] = useState<DomainId>(
     initialDomainId ?? 'safe-work-practices'
   )
-  const { progress, domainMastery, toggleChapterComplete, saveDomainNote } =
-    useProgress()
+  const {
+    progress,
+    domainMastery,
+    toggleChapterComplete,
+    saveDomainNote,
+    logAudioSeconds,
+    updateCommutePrefs,
+  } = useProgress()
 
-  // Narrator Audio Engine state
+  // Narrator Audio Engine state (shared with TruckModeOverlay)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const rafRef = useRef<number | null>(null)
   const [manifest, setManifest] = useState<ChapterAudioManifest | null>(null)
@@ -78,15 +90,34 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentTimeSec, setCurrentTimeSec] = useState(0)
   const [durationSec, setDurationSec] = useState(0)
-  const [playbackRate, setPlaybackRate] = useState(1.0)
   const [autoScroll, setAutoScroll] = useState(true)
-  const [autoAdvance, setAutoAdvance] = useState(false)
   const [narratorEnabled, setNarratorEnabled] = useState(true)
+  const [truckModeOpen, setTruckModeOpen] = useState(Boolean(autoOpenTruckMode))
   const pendingAutoPlayRef = useRef(false)
+  const playedSecAccRef = useRef(0)
+
+  const playbackRate = progress.commutePrefs.playbackRate || 1.0
+  const autoAdvance = progress.commutePrefs.autoAdvance
+  const playbackRateRef = useRef(playbackRate)
+  playbackRateRef.current = playbackRate
+
+  const logAudioSecondsRef = useRef(logAudioSeconds)
+  logAudioSecondsRef.current = logAudioSeconds
 
   useEffect(() => {
     if (initialDomainId) setSelectedDomain(initialDomainId)
   }, [initialDomainId])
+
+  useEffect(() => {
+    if (autoOpenTruckMode) {
+      setTruckModeOpen(true)
+    }
+  }, [autoOpenTruckMode])
+
+  const handleCloseTruckMode = useCallback(() => {
+    setTruckModeOpen(false)
+    onTruckModeClosed?.()
+  }, [onTruckModeClosed])
 
   const domain = DOMAIN_MAP[selectedDomain]
   const chapter =
@@ -132,7 +163,7 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
         setCurrentTimeSec(startPos)
         if (audioRef.current) {
           audioRef.current.currentTime = startPos
-          audioRef.current.playbackRate = playbackRate
+          audioRef.current.playbackRate = playbackRateRef.current
           if (pendingAutoPlayRef.current) {
             pendingAutoPlayRef.current = false
             audioRef.current.play().catch(() => {})
@@ -184,9 +215,24 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
     }
   }, [isPlaying, selectedDomain])
 
-  // Media Session API for iPhone/Android Lock Screen & Car Bluetooth controls
+  // Track active playback time (every 15s while !audio.paused) for daily audio quota
   useEffect(() => {
-    if (!('mediaSession' in navigator)) return
+    if (!isPlaying) return
+    const id = window.setInterval(() => {
+      const a = audioRef.current
+      if (!a || a.paused || a.ended) return
+      playedSecAccRef.current += 1
+      if (playedSecAccRef.current >= 15) {
+        playedSecAccRef.current -= 15
+        logAudioSecondsRef.current(15)
+      }
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [isPlaying])
+
+  // Media Session API for Lock Screen & Bluetooth controls (TruckModeOverlay owns this when open)
+  useEffect(() => {
+    if (truckModeOpen || !('mediaSession' in navigator)) return
     navigator.mediaSession.metadata = new MediaMetadata({
       title: `Domain ${domain.number}: ${domain.name}`,
       artist: 'ArborCert Studio — ISA Certified Arborist',
@@ -213,22 +259,34 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
         setCurrentTimeSec(audioRef.current.currentTime)
       }
     })
-  }, [domain, durationSec])
+  }, [domain, durationSec, truckModeOpen])
+
+  const handlePlay = useCallback(() => {
+    const a = audioRef.current
+    if (!a) return
+    setNarratorEnabled(true)
+    a.playbackRate = playbackRateRef.current
+    a.play().catch(() => {
+      setAudioError('Tap Play again to start audio on this device.')
+    })
+  }, [])
+
+  const handlePause = useCallback(() => {
+    const a = audioRef.current
+    if (!a) return
+    a.pause()
+    savePosition(selectedDomain, a.currentTime)
+  }, [selectedDomain])
 
   const handleTogglePlay = useCallback(() => {
     const a = audioRef.current
     if (!a) return
-    setNarratorEnabled(true)
     if (a.paused) {
-      a.playbackRate = playbackRate
-      a.play().catch(() => {
-        setAudioError('Tap Play again to start audio on this device.')
-      })
+      handlePlay()
     } else {
-      a.pause()
-      savePosition(selectedDomain, a.currentTime)
+      handlePause()
     }
-  }, [playbackRate, selectedDomain])
+  }, [handlePlay, handlePause])
 
   const handleSeekMs = useCallback(
     (ms: number) => {
@@ -282,11 +340,26 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
   )
 
   const handleCycleSpeed = useCallback(() => {
-    setPlaybackRate((cur) => {
-      const idx = SPEEDS.indexOf(cur)
-      return SPEEDS[(idx + 1) % SPEEDS.length]
-    })
-  }, [])
+    const cur = playbackRateRef.current
+    const idx = SPEEDS.findIndex((s) => Math.abs(s - cur) < 0.01)
+    const next = SPEEDS[(idx + 1) % SPEEDS.length]
+    updateCommutePrefs({ playbackRate: next })
+  }, [updateCommutePrefs])
+
+  const handleStepDomain = useCallback(
+    (dir: -1 | 1) => {
+      const idx = DOMAINS.findIndex((d) => d.id === selectedDomain)
+      const nextIdx = idx + dir
+      if (nextIdx < 0 || nextIdx >= DOMAINS.length) return
+      if (audioRef.current && !audioRef.current.paused) {
+        pendingAutoPlayRef.current = true
+      }
+      const nextId = DOMAINS[nextIdx].id
+      setSelectedDomain(nextId)
+      updateCommutePrefs({ lastDomainId: nextId })
+    },
+    [selectedDomain, updateCommutePrefs]
+  )
 
   const handleEnded = () => {
     setIsPlaying(false)
@@ -295,7 +368,9 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
       const idx = DOMAINS.findIndex((d) => d.id === selectedDomain)
       if (idx >= 0 && idx < DOMAINS.length - 1) {
         pendingAutoPlayRef.current = true
-        setSelectedDomain(DOMAINS[idx + 1].id)
+        const nextId = DOMAINS[idx + 1].id
+        setSelectedDomain(nextId)
+        updateCommutePrefs({ lastDomainId: nextId })
       }
     }
   }
@@ -313,6 +388,13 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
   const formattedDuration = durationSec
     ? `${Math.floor(durationSec / 60)}m ${Math.round(durationSec % 60)}s`
     : ''
+
+  const domainIndex = DOMAINS.findIndex((d) => d.id === selectedDomain)
+  const prevDomain = domainIndex > 0 ? DOMAINS[domainIndex - 1] : undefined
+  const nextDomain =
+    domainIndex >= 0 && domainIndex < DOMAINS.length - 1
+      ? DOMAINS[domainIndex + 1]
+      : undefined
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pb-40 lg:pb-24">
@@ -393,6 +475,14 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
               {chapter.standardsBadge}
             </span>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTruckModeOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0C1310] hover:bg-[#163828] text-[#F4F2EC] border border-[#B45309]/80 text-xs font-bold transition cursor-pointer"
+              >
+                <Truck className="w-4 h-4 text-[#F59E0B]" />
+                Truck Mode
+              </button>
               <button
                 onClick={() => toggleChapterComplete(selectedDomain)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
@@ -690,27 +780,53 @@ export const StudyGuide: React.FC<StudyGuideProps> = ({
       </article>
 
       {/* Sticky Floating Read-Along Audio Controller */}
-      <NarratorBar
-        domainNumber={domain.number}
-        domainName={domain.shortName}
-        voiceLabel={manifest?.voice ?? 'Kokoro Neural (Heart)'}
-        isPlaying={isPlaying}
-        isLoading={audioLoading}
-        error={audioError}
-        currentTimeSec={currentTimeSec}
-        durationSec={durationSec}
-        playbackRate={playbackRate}
-        autoScroll={autoScroll}
-        autoAdvance={autoAdvance}
-        activeBlock={activeBlock}
-        onTogglePlay={handleTogglePlay}
-        onSeekSec={handleSeekSec}
-        onSkipSec={handleSkipSec}
-        onJumpSection={handleJumpSection}
-        onCycleSpeed={handleCycleSpeed}
-        onToggleAutoScroll={() => setAutoScroll((v) => !v)}
-        onToggleAutoAdvance={() => setAutoAdvance((v) => !v)}
-      />
+      {!truckModeOpen && (
+        <NarratorBar
+          domainNumber={domain.number}
+          domainName={domain.shortName}
+          voiceLabel={manifest?.voice ?? 'Kokoro Neural (Heart)'}
+          isPlaying={isPlaying}
+          isLoading={audioLoading}
+          error={audioError}
+          currentTimeSec={currentTimeSec}
+          durationSec={durationSec}
+          playbackRate={playbackRate}
+          autoScroll={autoScroll}
+          autoAdvance={autoAdvance}
+          activeBlock={activeBlock}
+          onTogglePlay={handleTogglePlay}
+          onSeekSec={handleSeekSec}
+          onSkipSec={handleSkipSec}
+          onJumpSection={handleJumpSection}
+          onCycleSpeed={handleCycleSpeed}
+          onToggleAutoScroll={() => setAutoScroll((v) => !v)}
+          onToggleAutoAdvance={() => updateCommutePrefs({ autoAdvance: !autoAdvance })}
+        />
+      )}
+
+      {/* Full-Screen Hands-Free Truck / Commute Mode Overlay (shared audio engine) */}
+      {truckModeOpen && (
+        <TruckModeOverlay
+          domain={domain}
+          domainIndex={domainIndex}
+          totalDomains={DOMAINS.length}
+          prevDomainShortName={prevDomain?.shortName}
+          nextDomainShortName={nextDomain?.shortName}
+          isPlaying={isPlaying}
+          isLoading={audioLoading}
+          error={audioError}
+          currentTimeSec={currentTimeSec}
+          durationSec={durationSec}
+          onPlay={handlePlay}
+          onPause={handlePause}
+          onTogglePlay={handleTogglePlay}
+          onSkipSec={handleSkipSec}
+          onSeekSec={handleSeekSec}
+          onPrevDomain={() => handleStepDomain(-1)}
+          onNextDomain={() => handleStepDomain(1)}
+          onClose={handleCloseTruckMode}
+        />
+      )}
     </div>
   )
 }

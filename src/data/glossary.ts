@@ -41,7 +41,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'diagnosis-treatment',
     definition:
       'Pest population density or plant damage level in Integrated Pest Management (IPM) and Plant Health Care (PHC) at which corrective intervention must be taken to prevent unacceptable aesthetic, physiological, or economic injury.',
-    standardOrRef: 'Study Guide Ch. 14 / ANSI A300 Clause 10'
+    standardOrRef: 'Study Guide Ch. 14 / ANSI A300 Clause 14'
   },
   {
     term: 'Adventitious Bud',
@@ -62,7 +62,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Supersonic compressed-air wand (e.g., AirSpade / Air-Knife) that fractures and blows away dry or moist mineral soil around root collars, utility trenches, and stem-girdling roots without stripping non-woody fine absorbing roots or damaging bark >2 in. diameter.',
-    standardOrRef: 'ANSI A300 Clause 8 (Root Management)'
+    standardOrRef: 'ANSI A300 Clause 12 (Root Management)'
   },
   {
     term: 'Air Terminal',
@@ -146,7 +146,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'installation-establishment',
     definition:
       'Field-grown deciduous nursery trees harvested and planted strictly while dormant with mineral soil removed from roots; lightweight and easy to inspect for girdling roots, but fine roots desiccate within minutes unless kept moist and sweat-conditioned prior to budbreak.',
-    standardOrRef: 'ANSI Z60.1 / ANSI A300 Clause 6'
+    standardOrRef: 'ANSI Z60.1 / ANSI A300 Clause 10'
   },
   {
     term: 'Barrier Zone (CODIT Wall 4)',
@@ -342,7 +342,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'soil-management',
     definition:
       'Organic ring molecule binding metallic micronutrients (Fe, Mn, Zn) in water-soluble plant-available form so alkaline soils cannot precipitate them into rust; exam rule—standard Fe-EDTA fails above pH 6.5–7.0, whereas Fe-EDDHA remains stable and plant-available in alkaline soils up to pH 9.0!',
-    standardOrRef: 'ANSI A300 Clause 2 / Study Guide Ch. 5'
+    standardOrRef: 'ANSI A300 Clause 6 / Study Guide Ch. 5'
   },
   {
     term: 'Chlorosis',
@@ -370,7 +370,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'soil-management',
     definition:
       'Fertilizer formulation containing all three primary macronutrients—Nitrogen (N), Phosphorus (P₂O₅), and Potassium (K₂O), such as 10-10-10; ANSI A300 recommends nitrogen-only slow-release applications for established landscape trees unless soil/foliar testing documents actual P or K deficiency.',
-    standardOrRef: 'ANSI A300 Clause 2 (Soil & Fertilization)'
+    standardOrRef: 'ANSI A300 Clause 6 (Soil & Fertilization)'
   },
   {
     term: 'Compression Wood',
@@ -384,7 +384,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'tree-risk',
     definition:
       'ISA TRAQ Matrix 2 rating (Negligible, Minor, Significant, Severe) evaluating the degree of personal injury, property damage, or disruption of vital activities/utilities expected if a tree part strikes a specific target, scaled largely by part size, fall distance, and target protection.',
-    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 9'
+    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 13'
   },
   {
     term: 'Cow Hitch (Girth Hitch)',
@@ -398,7 +398,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Biological root volume essential for a tree\'s physiological health and mechanical wind stability (often extending 2–3× beyond the foliar dripline), from which the arborist delineates the fenced physical Tree Protection Zone (TPZ) on construction plans.',
-    standardOrRef: 'ANSI A300 Clause 12 / Study Guide Ch. 10'
+    standardOrRef: 'ANSI A300 Clause 9 / Study Guide Ch. 10'
   },
   {
     term: 'Crown Cleaning',
@@ -475,7 +475,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Trenchless underground utility installation method drilling a guided conduit tunnel ≥3–4 ft directly beneath a tree\'s Structural Root Plate (entering and exiting outside the TPZ), eliminating up to 40–50% catastrophic root severance caused by open-cut backhoe trenching.',
-    standardOrRef: 'ANSI A300 Clause 12 / Clause 8'
+    standardOrRef: 'ANSI A300 Clause 9 & Clause 12'
   },
   {
     term: 'Disease Triangle',
@@ -559,7 +559,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Root suffocation caused by placing dense mineral clay/loam fill over a tree\'s existing soil surface inside the CRZ, blocking atmospheric oxygen diffusion (<10% soil O₂ halts root growth; <3–5% triggers anaerobic root necrosis, toxic ethanol buildup, and Phytophthora/Armillaria attack).',
-    standardOrRef: 'Study Guide Ch. 10 / ANSI A300 Clause 12'
+    standardOrRef: 'Study Guide Ch. 10 / ANSI A300 Clause 9'
   },
   {
     term: 'Flagging',
@@ -622,7 +622,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'installation-establishment',
     definition:
       'Temporary installation stabilization for wind-exposed or loose-balled newly planted trees using wide, smooth, flexible webbing straps attached LOW on the trunk (roughly 1/3 tree height) so the upper stem sways naturally to build basal reaction taper and root growth—MUST be removed within 1 growing season!',
-    standardOrRef: 'ANSI A300 Clause 6 (Planting & Transplanting)'
+    standardOrRef: 'ANSI A300 Clause 10 (Planting & Transplanting)'
   },
   {
     term: 'Heading Cut (Internodal Cut / Topping)',
@@ -678,7 +678,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'tree-risk',
     definition:
       'Inward-rolled bark trapped tightly inside a narrow V-shaped codominant stem union (exhibiting an inward seam/ears rather than an upturned raised Branch Bark Ridge), preventing interlocking wood fibers from forming across the union and creating a prime structural split-out defect.',
-    standardOrRef: 'ISA TRAQ / ANSI A300 Clause 5 & 9'
+    standardOrRef: 'ISA TRAQ / ANSI A300 Clause 5 & 13'
   },
   {
     term: 'Infiltration Rate',
@@ -692,7 +692,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'diagnosis-treatment',
     definition:
       'Ecological decision-making framework combining regular monitoring, accurate pest/beneficial ID, established Action Thresholds, and stacked cultural, mechanical, biological, and selective chemical controls—forming the pest-specific tactical arm within broader tree-centered Plant Health Care (PHC).',
-    standardOrRef: 'ANSI A300 Clause 10 / Study Guide Ch. 14'
+    standardOrRef: 'ANSI A300 Clause 14 / Study Guide Ch. 14'
   },
   {
     term: 'Job Briefing',
@@ -727,14 +727,14 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'tree-risk',
     definition:
       'ISA TRAQ Matrix 1 rating (Improbable, Possible, Probable, Imminent) estimating the probability that a tree or specific tree part will structurally fail WITHIN the specified assessment time frame (commonly 1 to 3 years) under normal or anticipated weather loads.',
-    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 9'
+    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 13'
   },
   {
     term: 'Likelihood of Impact',
     domainId: 'tree-risk',
     definition:
       'ISA TRAQ Matrix 1 rating (Very Low, Low, Medium, High) combining Target Occupancy Rate within the strike zone with directional fall vectors and physical protection barriers that could deflect the falling tree part before striking the target.',
-    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 9'
+    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 13'
   },
   {
     term: "Lion's Tailing",
@@ -804,7 +804,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'installation-establishment',
     definition:
       'Coarse organic wood-chip blanket applied 2 to 4 inches deep extending out toward the dripline to conserve soil moisture, buffer temperature extremes, eliminate string-trimmer wounds, build humus/mycorrhizae, and eliminate turf root competition—pulled strictly 3–6 in. back from trunk bark ("donut, never volcano!").',
-    standardOrRef: 'ANSI A300 Clause 6 & Clause 2'
+    standardOrRef: 'ANSI A300 Clause 10 & Clause 6'
   },
   {
     term: 'Mycorrhizae',
@@ -937,7 +937,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Compacted-soil remediation methods inside the CRZ: Radial Trenching uses an Air Excavation Tool to blow spoke-like narrow trenches radiating outward from outside the root plate (sparing ≥1 in. structural roots) and backfills with composted loam/biochar; Vertical Mulching drills grid patterns of 2–4 in. holes backfilled with porous organic/mineral media to restore gas diffusion and infiltration.',
-    standardOrRef: 'ANSI A300 Clause 2 & Clause 8'
+    standardOrRef: 'ANSI A300 Clause 6 & Clause 12'
   },
   {
     term: 'Raising (Crown Raising / Elevating)',
@@ -993,7 +993,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'tree-risk',
     definition:
       'Level of tree risk remaining AFTER recommended mitigation work (such as deadwood pruning, crown reduction, cabling, or target relocation) is completed; arborists must communicate clearly to clients that ONLY complete tree removal or complete target removal reduces tree risk to zero.',
-    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 9'
+    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 13'
   },
   {
     term: 'Respiration',
@@ -1035,21 +1035,21 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Load-dispersing temporary access surface (typically 6–12 inches of coarse wood chips topped with heavy interlocking composite mats, steel plates, or plywood/geotextile) installed where construction vehicles unavoidably cross a root zone to distribute axle point-loads and prevent subsurface pore crushing.',
-    standardOrRef: 'ANSI A300 Clause 12 / Study Guide Ch. 10'
+    standardOrRef: 'ANSI A300 Clause 9 / Study Guide Ch. 10'
   },
   {
     term: 'Root Pruning (Transplanting Lead Time)',
     domainId: 'installation-establishment',
     definition:
       'Staged pre-digging severance of outer lateral roots (ideally 6–12+ months or at least one growing season prior to moving a large specimen tree) inside the future root-ball perimeter to stimulate dense new fibrous absorbing root branching INSIDE the harvested ball before relocation.',
-    standardOrRef: 'ANSI A300 Clause 6 (Transplanting)'
+    standardOrRef: 'ANSI A300 Clause 10 (Transplanting)'
   },
   {
     term: 'Salt Index',
     domainId: 'soil-management',
     definition:
       'Comparative measure of osmotic solute concentration induced by a fertilizer in soil water relative to sodium nitrate (= 100); quick-release inorganic salts (ammonium nitrate, potassium chloride/muriate of potash) carry high salt indices that scorch fine roots in dry soils, whereas slow-release High-WIN organic/synthetic-organic fertilizers carry low salt indices.',
-    standardOrRef: 'ANSI A300 Clause 2 / Study Guide Ch. 5'
+    standardOrRef: 'ANSI A300 Clause 6 / Study Guide Ch. 5'
   },
   {
     term: "Santamour's 10-20-30 Rule",
@@ -1126,7 +1126,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'installation-establishment',
     definition:
       'Woody root growing tangentially across or tightly encircling the base of the trunk/buttress flares (almost always caused by unshaved circling container roots or deep planting), gradually compressing bark phloem and outer xylem as both stem and root expand in diameter until sap transport and wind stability fail.',
-    standardOrRef: 'ANSI A300 Clause 6 & Clause 8'
+    standardOrRef: 'ANSI A300 Clause 10 & Clause 12'
   },
   {
     term: 'Step Potential',
@@ -1161,7 +1161,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Inner thick structural zone of rapidly tapering buttress flare roots and sinker roots surrounding the trunk base (typically extending radially ~3 to 5× DBH, or ~5–11 ft on medium-large trees) responsible for anchoring the tree upright against overturning windthrow—cutting inside the SRP creates immediate whole-tree failure risk!',
-    standardOrRef: 'ISA TRAQ / ANSI A300 Clause 8 & Clause 12'
+    standardOrRef: 'ISA TRAQ / ANSI A300 Clause 9 & Clause 12'
   },
   {
     term: 'Structural Soil',
@@ -1210,7 +1210,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'tree-risk',
     definition:
       'People, structures, vehicles, overhead utilities, or activities occupying the area within striking distance of a tree or branch (typically a circle of radius 1.0 to 1.5× total tree height for whole-tree failure); in ISA TRAQ fundamental logic, WITHOUT a target there is NO risk!',
-    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 9'
+    standardOrRef: 'ISA TRAQ Manual / ANSI A300 Clause 13'
   },
   {
     term: 'Tensiometer',
@@ -1273,7 +1273,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'installation-establishment',
     definition:
       'Post-planting physiological water-deficit stress lasting ~1 year per inch of trunk caliper in temperate climates (shorter in long warm Southeast growing seasons) caused by loss of 85%–95% of absorbing roots at harvest; alleviated solely by proper root-zone irrigation and mulching—NEVER by heavy quick-release nitrogen fertilization at planting!',
-    standardOrRef: 'Study Guide Ch. 7 / ANSI A300 Clause 6'
+    standardOrRef: 'Study Guide Ch. 7 / ANSI A300 Clause 10'
   },
   {
     term: 'Tree Inventory',
@@ -1287,7 +1287,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'trees-construction',
     definition:
       'Fenced, non-negotiable physical exclusion perimeter established BEFORE demolition, clearing, or grading begins (commonly sized at 1.0 ft radius per 1 inch of DBH—ranging from 0.5 ft/in. for young tolerant species up to 1.5 ft/in. for mature construction-sensitive species like White/Post Oak and Beech) inside which zero equipment traffic, material stockpiling, concrete washout, or trenching is permitted.',
-    standardOrRef: 'ANSI A300 Clause 12 / Study Guide Ch. 10'
+    standardOrRef: 'ANSI A300 Clause 9 / Study Guide Ch. 10'
   },
   {
     term: 'Triangular Cabling System',
@@ -1308,7 +1308,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'installation-establishment',
     definition:
       'Basal transition zone where vertical trunk tissue widens outward into primary structural buttress roots; MUST be excavated inside B&B burlap/excess nursery soil BEFORE digging pit depth so the topmost structural roots sit at or 1–2 in. above finished grade upon planting.',
-    standardOrRef: 'ANSI A300 Clause 6 / ISA Planting BMP'
+    standardOrRef: 'ANSI A300 Clause 10 / ISA Planting BMP'
   },
   {
     term: 'Trunk Formula Technique (TFT)',
@@ -1364,7 +1364,7 @@ export const GLOSSARY_ENTRIES: GlossaryEntry[] = [
     domainId: 'soil-management',
     definition:
       'Guaranteed fertilizer-label percentage of slow-release organic or synthetic-organic nitrogen (such as ureaformaldehyde, IBDU, or natural organics) that resists rapid water dissolution and salt burn, releasing gradually via microbial/hydrolytic breakdown; ANSI A300 recommends ≥50% of total N be slow-release (e.g., a 20% N bag with 12% WIN provides 12 ÷ 20 = 60% slow-release N!).',
-    standardOrRef: 'ANSI A300 Clause 2 / Study Guide Ch. 5'
+    standardOrRef: 'ANSI A300 Clause 6 / Study Guide Ch. 5'
   },
   {
     term: 'Watersprout (Epicormic Shoot)',

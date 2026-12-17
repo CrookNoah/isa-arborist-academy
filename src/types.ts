@@ -183,8 +183,100 @@ export interface ChecklistItem {
   detail: string
 }
 
+export type ArboristRank =
+  | 'Groundhand'
+  | 'Brush Dragger'
+  | 'Apprentice Climber'
+  | 'Lead Climber'
+  | 'Crew Foreman'
+  | 'ISA Candidate'
+
+export type SprintPhase = 'foundation' | 'consolidation' | 'simulation' | 'taper'
+
+export interface DomainMastery {
+  domainId: DomainId
+  accuracy: number | null // confidence-weighted when attempts < 10; null if unattempted
+  rawAccuracy?: number | null
+  attempted: number
+  correct: number
+  chapterDone: boolean
+  readinessContribution: number // weighted contribution
+}
+
+export interface ThreeFactorReadiness {
+  weightedScore: number
+  weightedReady: boolean // >= 76%
+  tier12FloorMet: boolean // no Tier 1-2 domain (weight >= 9%) below 70%
+  weakTier12Domains: DomainId[]
+  hasPassing200Sim: boolean
+  passing200SimCount: number
+  allFactorsMet: boolean
+}
+
+export interface DailyQuota {
+  date: string // local YYYY-MM-DD
+  sprintDay: number // 1..50
+  phase: SprintPhase
+  focusDomains: DomainId[]
+  questionsTarget: number
+  flashcardsTarget: number
+  audioMinutesTarget: number
+  simulationRecommended?: 'mock-100' | 'simulated-200-A' | 'simulated-200-B' | null
+  paceStatus: 'on-track' | 'behind' | 'critical'
+  summary: string
+}
+
+export interface DailyLogEntry {
+  date: string // local YYYY-MM-DD
+  questionsAnswered: number
+  questionsCorrect: number
+  flashcardsReviewed: number
+  audioSeconds: number
+  quotaMet: boolean
+  penaltyCleared?: boolean
+  simCompletedId?: string
+}
+
+export interface PenaltyState {
+  lockoutActive: boolean
+  questionDebt: number // must answer correctly to pay down (cap 120)
+  flashcardDebt: number // must review with rating >= 2 to pay down (cap 100)
+  missedDaysCount: number
+  lastAuditDate: string // local YYYY-MM-DD
+  demotionReason?: string
+}
+
+export interface SprintConfig {
+  startDate: string // local YYYY-MM-DD
+  targetDays: number // default 50
+  strictMode: boolean
+  harshAlerts: boolean
+}
+
+export interface CommutePrefs {
+  autoAdvance: boolean
+  playbackRate: number
+  voiceUri?: string
+  lastDomainId?: DomainId
+  lastSectionIndex?: number
+}
+
+export interface ActiveExamSnapshot {
+  examType: 'mock-100' | 'simulated-200'
+  selectedForm: ExamForm
+  questionIds: string[]
+  pretestIds: string[]
+  currentIdx: number
+  answers: Record<string, number>
+  flaggedIds: string[]
+  struck: Record<string, number[]>
+  secondsLeft: number
+  totalDuration: number
+  savedAt: number
+}
+
 export interface UserProgress {
-  examDate: string // YYYY-MM-DD
+  examDate: string // YYYY-MM-DD (local)
   darkMode: boolean
   completedChapters: DomainId[]
   completedRoadmapIds: string[]
@@ -193,10 +285,22 @@ export interface UserProgress {
   flashcardStates: Record<string, SM2CardState>
   questionStats: Record<
     string,
-    { attempts: number; correct: number; lastSeen: number; flagged?: boolean }
+    {
+      attempts: number
+      correct: number
+      lastSeen: number
+      flagged?: boolean
+      consecutiveCorrect?: number
+    }
   >
   attempts: AttemptRecord[]
   studyStreakDays: number
-  lastStudyDate: string // YYYY-MM-DD
+  bestStreakDays: number
+  lastStudyDate: string // YYYY-MM-DD (local)
   ceuHoursLogged: number
+  sprint: SprintConfig
+  penalty: PenaltyState
+  rank: ArboristRank
+  dailyLogs: Record<string, DailyLogEntry>
+  commutePrefs: CommutePrefs
 }

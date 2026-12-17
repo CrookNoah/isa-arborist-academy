@@ -649,7 +649,7 @@ export const STUDY_CHAPTERS: StudyChapter[] = [
     ],
     sections: [
       {
-        title: 'Planning-Phase Arborist Entry & Preservation Suitability (Clause 12)',
+        title: 'Planning-Phase Arborist Entry & Preservation Suitability (Clause 9)',
         summary:
           'Effective preservation starts at the conceptual Planning and Design table—before footprints, grading sheets, and utility trenches are finalized.',
         keyPoints: [

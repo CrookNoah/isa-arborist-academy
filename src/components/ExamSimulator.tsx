@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Award,
@@ -6,21 +6,93 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  Gauge,
   Grid3X3,
+  Play,
   ShieldCheck,
   Strikethrough,
+  Trash2,
   XCircle,
 } from 'lucide-react'
 import { DOMAINS, DOMAIN_MAP, ISA_PASSING_SCORE } from '../data/domains'
 import { ALL_QUESTIONS, buildProportionalExam } from '../data/questions'
 import { useProgress } from '../store/useProgress'
 import type {
+  ActiveExamSnapshot,
   AITutorSeed,
   AttemptRecord,
   DomainScoreBreakdown,
   ExamForm,
   Question,
 } from '../types'
+
+const ACTIVE_EXAM_STORAGE_KEY = 'arborcert-active-exam-v1'
+const TARGET_MIN_PER_QUESTION = 1.05
+
+const QUESTION_BY_ID: Record<string, Question> = Object.fromEntries(
+  ALL_QUESTIONS.map((q) => [q.id, q])
+)
+
+function loadActiveExamSnapshot(): ActiveExamSnapshot | null {
+  try {
+    const raw = localStorage.getItem(ACTIVE_EXAM_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<ActiveExamSnapshot>
+    if (
+      !parsed ||
+      !Array.isArray(parsed.questionIds) ||
+      parsed.questionIds.length === 0 ||
+      typeof parsed.secondsLeft !== 'number' ||
+      parsed.secondsLeft <= 0
+    ) {
+      return null
+    }
+    const validIds = parsed.questionIds.filter((id) => Boolean(QUESTION_BY_ID[id]))
+    if (validIds.length === 0) return null
+    return {
+      examType: parsed.examType === 'mock-100' ? 'mock-100' : 'simulated-200',
+      selectedForm:
+        parsed.selectedForm === 'B' || parsed.selectedForm === 'mixed'
+          ? parsed.selectedForm
+          : 'A',
+      questionIds: validIds,
+      pretestIds: Array.isArray(parsed.pretestIds) ? parsed.pretestIds : [],
+      currentIdx: Math.max(
+        0,
+        Math.min(validIds.length - 1, parsed.currentIdx ?? 0)
+      ),
+      answers: parsed.answers ?? {},
+      flaggedIds: Array.isArray(parsed.flaggedIds) ? parsed.flaggedIds : [],
+      struck: parsed.struck ?? {},
+      secondsLeft: parsed.secondsLeft,
+      totalDuration:
+        typeof parsed.totalDuration === 'number' && parsed.totalDuration > 0
+          ? parsed.totalDuration
+          : parsed.examType === 'mock-100'
+          ? 105 * 60
+          : 210 * 60,
+      savedAt: parsed.savedAt ?? Date.now(),
+    }
+  } catch {
+    return null
+  }
+}
+
+function saveActiveExamSnapshot(snapshot: ActiveExamSnapshot): void {
+  try {
+    localStorage.setItem(ACTIVE_EXAM_STORAGE_KEY, JSON.stringify(snapshot))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearActiveExamSnapshot(): void {
+  try {
+    localStorage.removeItem(ACTIVE_EXAM_STORAGE_KEY)
+  } catch {
+    // ignore
+  }
+}
 
 interface ExamSimulatorProps {
   onExamActiveChange: (active: boolean) => void
@@ -98,53 +170,20 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
   const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged'>('all')
   const [result, setResult] = useState<AttemptRecord | null>(null)
   const [reviewMissedOnly, setReviewMissedOnly] = useState(true)
+  const [savedSnapshot, setSavedSnapshot] = useState<ActiveExamSnapshot | null>(() =>
+    loadActiveExamSnapshot()
+  )
 
   useEffect(() => {
     onExamActiveChange(mode === 'running' || mode === 'review')
     return () => onExamActiveChange(false)
   }, [mode, onExamActiveChange])
 
-  useEffect(() => {
-    if (mode !== 'running' && mode !== 'review') return
-    if (secondsLeft <= 0) {
-      submitExam()
-      return
-    }
-    const id = window.setInterval(() => {
-      setSecondsLeft((s) => Math.max(0, s - 1))
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [mode, secondsLeft])
+  // Ref to latest secondsLeft for snapshot persistence without churning effects every second
+  const secondsLeftRef = useRef(secondsLeft)
+  secondsLeftRef.current = secondsLeft
 
-  const startExam = (type: 'mock-100' | 'simulated-200') => {
-    const count = type === 'simulated-200' ? 200 : 100
-    const duration = type === 'simulated-200' ? 210 * 60 : 105 * 60
-    const examQs = buildProportionalExam(count, selectedForm)
-
-    const pretest = new Set<string>()
-    if (type === 'simulated-200') {
-      const indices = new Set<number>()
-      while (indices.size < 20 && indices.size < examQs.length) {
-        indices.add(Math.floor(Math.random() * examQs.length))
-      }
-      indices.forEach((idx) => pretest.add(examQs[idx].id))
-    }
-
-    setExamType(type)
-    setQuestions(examQs)
-    setPretestIds(pretest)
-    setCurrentIdx(0)
-    setAnswers({})
-    setFlagged(new Set())
-    setStruck({})
-    setSecondsLeft(duration)
-    setTotalDuration(duration)
-    setShowNavigator(false)
-    setResult(null)
-    setMode('running')
-  }
-
-  const submitExam = () => {
+  const submitExam = useCallback(() => {
     let rawCorrect = 0
     let scoredCorrect = 0
     let scoredTotal = 0
@@ -188,7 +227,7 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
       mode: examType,
       examForm: selectedForm,
       date: Date.now(),
-      durationSeconds: Math.max(1, totalDuration - secondsLeft),
+      durationSeconds: Math.max(1, totalDuration - secondsLeftRef.current),
       totalQuestions: questions.length,
       correctCount: rawCorrect,
       rawPercent,
@@ -198,19 +237,158 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
       missedQuestionIds: missed,
     }
 
+    clearActiveExamSnapshot()
+    setSavedSnapshot(null)
     recordAttempt(attempt)
     setResult(attempt)
     setMode('results')
+  }, [
+    questions,
+    answers,
+    pretestIds,
+    examType,
+    selectedForm,
+    totalDuration,
+    recordAttempt,
+    recordQuestionAnswer,
+  ])
+
+  const submitExamRef = useRef(submitExam)
+  submitExamRef.current = submitExam
+
+  // Timer interval: depends ONLY on [mode] to avoid per-second teardown/recreation churn
+  useEffect(() => {
+    if (mode !== 'running' && mode !== 'review') return
+    const id = window.setInterval(() => {
+      setSecondsLeft((s) => (s <= 1 ? 0 : s - 1))
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [mode])
+
+  // Auto-submit when countdown hits 0
+  useEffect(() => {
+    if ((mode === 'running' || mode === 'review') && secondsLeft === 0 && questions.length > 0) {
+      submitExamRef.current()
+    }
+  }, [mode, secondsLeft, questions.length])
+
+  // Persist active exam snapshot on every answer, flag, strike, or question navigation
+  const persistCurrentExam = useCallback(() => {
+    if (mode !== 'running' && mode !== 'review') return
+    if (questions.length === 0) return
+    saveActiveExamSnapshot({
+      examType,
+      selectedForm,
+      questionIds: questions.map((q) => q.id),
+      pretestIds: Array.from(pretestIds),
+      currentIdx,
+      answers,
+      flaggedIds: Array.from(flagged),
+      struck,
+      secondsLeft: secondsLeftRef.current,
+      totalDuration,
+      savedAt: Date.now(),
+    })
+  }, [
+    mode,
+    questions,
+    examType,
+    selectedForm,
+    pretestIds,
+    currentIdx,
+    answers,
+    flagged,
+    struck,
+    totalDuration,
+  ])
+
+  useEffect(() => {
+    persistCurrentExam()
+  }, [persistCurrentExam])
+
+  // Periodic + beforeunload clock snapshot while exam is active
+  const persistRef = useRef(persistCurrentExam)
+  persistRef.current = persistCurrentExam
+  useEffect(() => {
+    if (mode !== 'running' && mode !== 'review') return
+    const id = window.setInterval(() => persistRef.current(), 10000)
+    const onBeforeUnload = () => persistRef.current()
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('beforeunload', onBeforeUnload)
+    }
+  }, [mode])
+
+  const startExam = (type: 'mock-100' | 'simulated-200') => {
+    const count = type === 'simulated-200' ? 200 : 100
+    const duration = type === 'simulated-200' ? 210 * 60 : 105 * 60
+    const examQs = buildProportionalExam(count, selectedForm)
+
+    const pretest = new Set<string>()
+    if (type === 'simulated-200') {
+      const indices = new Set<number>()
+      while (indices.size < 20 && indices.size < examQs.length) {
+        indices.add(Math.floor(Math.random() * examQs.length))
+      }
+      indices.forEach((idx) => pretest.add(examQs[idx].id))
+    }
+
+    clearActiveExamSnapshot()
+    setSavedSnapshot(null)
+    setExamType(type)
+    setQuestions(examQs)
+    setPretestIds(pretest)
+    setCurrentIdx(0)
+    setAnswers({})
+    setFlagged(new Set())
+    setStruck({})
+    setSecondsLeft(duration)
+    setTotalDuration(duration)
+    setShowNavigator(false)
+    setResult(null)
+    setMode('running')
   }
 
-  const toggleFlag = (qId: string) => {
+  const resumeSavedExam = () => {
+    if (!savedSnapshot) return
+    const restoredQs = savedSnapshot.questionIds
+      .map((id) => QUESTION_BY_ID[id])
+      .filter((q): q is Question => Boolean(q))
+    if (restoredQs.length === 0) {
+      clearActiveExamSnapshot()
+      setSavedSnapshot(null)
+      return
+    }
+    setExamType(savedSnapshot.examType)
+    setSelectedForm(savedSnapshot.selectedForm)
+    setQuestions(restoredQs)
+    setPretestIds(new Set(savedSnapshot.pretestIds))
+    setCurrentIdx(Math.min(savedSnapshot.currentIdx, restoredQs.length - 1))
+    setAnswers(savedSnapshot.answers)
+    setFlagged(new Set(savedSnapshot.flaggedIds))
+    setStruck(savedSnapshot.struck)
+    setSecondsLeft(savedSnapshot.secondsLeft)
+    setTotalDuration(savedSnapshot.totalDuration)
+    setShowNavigator(false)
+    setResult(null)
+    setSavedSnapshot(null)
+    setMode('running')
+  }
+
+  const discardSavedExam = () => {
+    clearActiveExamSnapshot()
+    setSavedSnapshot(null)
+  }
+
+  const toggleFlag = useCallback((qId: string) => {
     setFlagged((prev) => {
       const next = new Set(prev)
       if (next.has(qId)) next.delete(qId)
       else next.add(qId)
       return next
     })
-  }
+  }, [])
 
   const toggleStrike = (qId: string, optIdx: number) => {
     setStruck((prev) => {
@@ -223,6 +401,40 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
       }
     })
   }
+
+  // Keyboard shortcuts during active exam: 1-4 answer, F flag, ArrowLeft/ArrowRight nav
+  useEffect(() => {
+    if (mode !== 'running' || questions.length === 0) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return
+      }
+      const activeQ = questions[currentIdx]
+      if (!activeQ) return
+
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault()
+        const optIdx = Number(e.key) - 1
+        setAnswers((prev) => ({ ...prev, [activeQ.id]: optIdx }))
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault()
+        toggleFlag(activeQ.id)
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        setCurrentIdx((i) => Math.max(0, i - 1))
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [mode, questions, currentIdx, toggleFlag])
 
   const answeredCount = Object.keys(answers).length
   const unansweredCount = questions.length - answeredCount
@@ -253,6 +465,51 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
             Strict countdown timer, distractor strikethrough, item review flags, and 180-scored / 20-pretest official domain grading.
           </p>
         </header>
+
+        {/* Resume / Discard Interrupted Exam Banner */}
+        {savedSnapshot && (
+          <section
+            role="region"
+            aria-label="In-progress exam recovery"
+            className="rounded-xl bg-[#B45309]/12 dark:bg-[#B45309]/20 border border-[#B45309]/50 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4"
+          >
+            <div className="space-y-1">
+              <div className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#B45309] dark:text-[#FCD34D]">
+                SAVED EXAM SESSION DETECTED
+              </div>
+              <div className="font-display font-bold text-base sm:text-lg">
+                {savedSnapshot.examType === 'simulated-200'
+                  ? 'Full 200-Question Exam'
+                  : '100-Question Mock'}{' '}
+                · Form {savedSnapshot.selectedForm.toUpperCase()}
+              </div>
+              <div className="text-xs font-mono-code tabular-nums text-[#4A5950] dark:text-[#C8DDD2]">
+                Answered {Object.keys(savedSnapshot.answers).length}/
+                {savedSnapshot.questionIds.length} · Clock left:{' '}
+                {formatTimer(savedSnapshot.secondsLeft)} · Flagged:{' '}
+                {savedSnapshot.flaggedIds.length}
+              </div>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={resumeSavedExam}
+                className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white font-bold text-xs cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                Resume Exam
+              </button>
+              <button
+                type="button"
+                onClick={discardSavedExam}
+                className="min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] hover:border-[#991B1B] text-[#991B1B] dark:text-[#FCA5A5] font-bold text-xs cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Discard
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Exam Form Selector */}
         <section className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 space-y-3.5">
@@ -732,6 +989,10 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
   const isFlagged = flagged.has(q.id)
   const struckList = struck[q.id] ?? []
   const lowTime = secondsLeft < 600
+  const elapsedMinutes = Math.max(0, totalDuration - secondsLeft) / 60
+  const paceMinPerQ = answeredCount > 0 ? elapsedMinutes / answeredCount : null
+  const overPace =
+    paceMinPerQ !== null && paceMinPerQ > TARGET_MIN_PER_QUESTION
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -747,6 +1008,19 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          <div
+            title={`Current pacing vs ${TARGET_MIN_PER_QUESTION.toFixed(2)} min/Q ISA target`}
+            className={`hidden md:flex items-center gap-1.5 font-mono-code tabular-nums text-xs font-bold px-2.5 py-1.5 rounded-lg border ${
+              overPace
+                ? 'bg-[#991B1B]/80 border-[#FCA5A5]/40 text-white'
+                : 'bg-[#0F291D] border-[#2C5642] text-[#86EFAC]'
+            }`}
+          >
+            <Gauge className="w-3.5 h-3.5" />
+            {paceMinPerQ !== null ? `${paceMinPerQ.toFixed(2)}` : '--'} /{' '}
+            {TARGET_MIN_PER_QUESTION.toFixed(2)}m/Q
+          </div>
+
           <div
             className={`flex items-center gap-1.5 font-mono-code tabular-nums text-sm font-bold px-3 py-1.5 rounded-lg ${
               lowTime
@@ -798,11 +1072,13 @@ export const ExamSimulator: React.FC<ExamSimulatorProps> = ({
           className={`${showNavigator ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-5`}
         >
           <div className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-5 sm:p-8 space-y-5">
-            <div className="flex items-center justify-between text-xs text-[#4A5950] dark:text-[#98ADA2]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A5950] dark:text-[#98ADA2]">
               <span className="font-mono-code tabular-nums font-bold">
                 ITEM {currentIdx + 1} OF {questions.length}
               </span>
-              <span>Right-click or tap strike icon to cross out distractors</span>
+              <span className="font-mono-code text-[11px]">
+                Keys 1–4 Answer · F Flag · ←/→ Nav · Right-click Strike
+              </span>
             </div>
 
             <h2 className="font-display text-xl sm:text-2xl font-semibold leading-snug">

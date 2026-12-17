@@ -20,6 +20,8 @@ import {
   BookMarked,
   Bot,
   ExternalLink,
+  Lock,
+  ShieldAlert,
 } from 'lucide-react'
 import type { NavTab } from '../types'
 import { useProgress } from '../store/useProgress'
@@ -130,6 +132,7 @@ const NAV_ITEMS: {
 
 const MOBILE_BOTTOM_TABS: NavTab[] = ['dashboard', 'study', 'flashcards', 'practice', 'exam']
 const MOBILE_TOOL_TABS: NavTab[] = ['reference', 'tutor', 'lab', 'tracker']
+const LOCKED_TABS: NavTab[] = ['study', 'exam', 'lab', 'tutor', 'reference']
 
 export const Layout: React.FC<LayoutProps> = ({
   activeTab,
@@ -205,11 +208,36 @@ export const Layout: React.FC<LayoutProps> = ({
   }
 
   const isToolTabActive = MOBILE_TOOL_TABS.includes(activeTab)
+  const isPenaltyLocked =
+    progress.penalty.lockoutActive && progress.sprint.strictMode
+  const isTabLocked = (tab: NavTab) =>
+    isPenaltyLocked && LOCKED_TABS.includes(tab)
+  const penaltyBannerText = `PENALTY BOX ACTIVE: ${progress.penalty.questionDebt} Qs · ${progress.penalty.flashcardDebt} CARDS OWED (+25% TAX)`
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F4F2EC] dark:bg-[#0C1310] text-[#14231B] dark:text-[#E6EFE9] transition-colors">
       {/* Compact Mobile Top Header + Quick Tools Bar */}
       <header className="lg:hidden sticky top-0 z-40 bg-[#163828] dark:bg-[#0C1310] text-white border-b border-[#0F291D] dark:border-[#1F3329]">
+        {isPenaltyLocked && (
+          <div
+            role="alert"
+            className="bg-[#7F1D1D] border-b border-[#9F1239] px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] font-mono-code tabular-nums font-bold text-white"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <ShieldAlert className="w-3.5 h-3.5 text-[#FDA4AF] shrink-0" />
+              <span className="truncate">{penaltyBannerText}</span>
+            </div>
+            {activeTab !== 'dashboard' && (
+              <button
+                type="button"
+                onClick={() => onSelectTab('dashboard')}
+                className="shrink-0 px-2 py-0.5 rounded bg-[#9F1239] border border-white/25 text-[10px] uppercase cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        )}
         <div className="flex items-center justify-between px-3.5 py-2 pt-safe">
           <button
             type="button"
@@ -265,18 +293,30 @@ export const Layout: React.FC<LayoutProps> = ({
             const item = NAV_ITEMS.find((n) => n.id === tabId)!
             const Icon = item.icon
             const active = activeTab === tabId
+            const locked = isTabLocked(tabId)
             return (
               <button
                 key={tabId}
                 type="button"
-                onClick={() => onSelectTab(tabId)}
-                className={`min-h-[36px] px-2 py-1 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-                  active
-                    ? 'bg-[#F4F2EC] text-[#163828] font-bold'
-                    : 'text-[#C8DDD2] hover:bg-white/10'
+                disabled={locked}
+                aria-disabled={locked}
+                title={locked ? 'Locked during Penalty Box — clear debt first' : undefined}
+                onClick={() => {
+                  if (!locked) onSelectTab(tabId)
+                }}
+                className={`min-h-[36px] px-2 py-1 rounded-md text-[11px] font-semibold flex items-center justify-center gap-1.5 transition ${
+                  locked
+                    ? 'opacity-45 cursor-not-allowed text-[#9BB8A9]'
+                    : active
+                    ? 'bg-[#F4F2EC] text-[#163828] font-bold cursor-pointer'
+                    : 'text-[#C8DDD2] hover:bg-white/10 cursor-pointer'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
+                {locked ? (
+                  <Lock className="w-3 h-3 shrink-0 text-[#FDA4AF]" />
+                ) : (
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                )}
                 <span className="truncate">{item.mobileLabel}</span>
               </button>
             )
@@ -374,24 +414,35 @@ export const Layout: React.FC<LayoutProps> = ({
             {NAV_ITEMS.filter((i) => i.group === 'core').map((item) => {
               const Icon = item.icon
               const active = activeTab === item.id
+              const locked = isTabLocked(item.id)
               return (
                 <button
                   key={item.id}
                   type="button"
+                  disabled={locked}
+                  aria-disabled={locked}
+                  title={locked ? 'Locked during Penalty Box — clear debt first' : undefined}
                   onClick={() => {
+                    if (locked) return
                     onSelectTab(item.id)
                     setMobileOpen(false)
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left transition cursor-pointer border ${
-                    active
-                      ? 'bg-[#F4F2EC] text-[#163828] border-[#D8D5CA] font-semibold'
-                      : 'text-[#D6E6DD] hover:bg-white/[0.06] hover:text-white border-transparent'
+                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left transition border ${
+                    locked
+                      ? 'opacity-45 cursor-not-allowed text-[#9BB8A9] border-transparent'
+                      : active
+                      ? 'bg-[#F4F2EC] text-[#163828] border-[#D8D5CA] font-semibold cursor-pointer'
+                      : 'text-[#D6E6DD] hover:bg-white/[0.06] hover:text-white border-transparent cursor-pointer'
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#163828]' : 'text-[#8BAE9C]'
+                      locked
+                        ? 'text-[#9BB8A9]'
+                        : active
+                        ? 'text-[#163828]'
+                        : 'text-[#8BAE9C]'
                     }`}
                   />
                   <div className="flex-1 min-w-0">
@@ -401,19 +452,23 @@ export const Layout: React.FC<LayoutProps> = ({
                         active ? 'text-[#4A5950]' : 'text-[#9BB8A9]'
                       }`}
                     >
-                      {item.sub}
+                      {locked ? 'Locked · Clear penalty debt' : item.sub}
                     </div>
                   </div>
-                  {item.id === 'flashcards' && dueFlashcards > 0 && (
-                    <span
-                      className={`text-[11px] font-mono-code tabular-nums font-bold px-1.5 py-0.5 rounded-md ${
-                        active
-                          ? 'bg-[#B45309] text-white'
-                          : 'bg-[#B45309]/30 text-[#FCD34D] border border-[#D97706]/40'
-                      }`}
-                    >
-                      {dueFlashcards}
-                    </span>
+                  {locked ? (
+                    <Lock className="w-3.5 h-3.5 text-[#FDA4AF] shrink-0" />
+                  ) : (
+                    item.id === 'flashcards' && dueFlashcards > 0 && (
+                      <span
+                        className={`text-[11px] font-mono-code tabular-nums font-bold px-1.5 py-0.5 rounded-md ${
+                          active
+                            ? 'bg-[#B45309] text-white'
+                            : 'bg-[#B45309]/30 text-[#FCD34D] border border-[#D97706]/40'
+                        }`}
+                      >
+                        {dueFlashcards}
+                      </span>
+                    )
                   )}
                 </button>
               )
@@ -427,24 +482,35 @@ export const Layout: React.FC<LayoutProps> = ({
             {NAV_ITEMS.filter((i) => i.group === 'tools').map((item) => {
               const Icon = item.icon
               const active = activeTab === item.id
+              const locked = isTabLocked(item.id)
               return (
                 <button
                   key={item.id}
                   type="button"
+                  disabled={locked}
+                  aria-disabled={locked}
+                  title={locked ? 'Locked during Penalty Box — clear debt first' : undefined}
                   onClick={() => {
+                    if (locked) return
                     onSelectTab(item.id)
                     setMobileOpen(false)
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left transition cursor-pointer border ${
-                    active
-                      ? 'bg-[#F4F2EC] text-[#163828] border-[#D8D5CA] font-semibold'
-                      : 'text-[#D6E6DD] hover:bg-white/[0.06] hover:text-white border-transparent'
+                  className={`w-full min-h-[44px] flex items-center gap-3 px-3 py-2 rounded-lg text-left transition border ${
+                    locked
+                      ? 'opacity-45 cursor-not-allowed text-[#9BB8A9] border-transparent'
+                      : active
+                      ? 'bg-[#F4F2EC] text-[#163828] border-[#D8D5CA] font-semibold cursor-pointer'
+                      : 'text-[#D6E6DD] hover:bg-white/[0.06] hover:text-white border-transparent cursor-pointer'
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#B45309]' : 'text-[#D97706]'
+                      locked
+                        ? 'text-[#9BB8A9]'
+                        : active
+                        ? 'text-[#B45309]'
+                        : 'text-[#D97706]'
                     }`}
                   />
                   <div className="flex-1 min-w-0">
@@ -454,9 +520,10 @@ export const Layout: React.FC<LayoutProps> = ({
                         active ? 'text-[#4A5950]' : 'text-[#9BB8A9]'
                       }`}
                     >
-                      {item.sub}
+                      {locked ? 'Locked · Clear penalty debt' : item.sub}
                     </div>
                   </div>
+                  {locked && <Lock className="w-3.5 h-3.5 text-[#FDA4AF] shrink-0" />}
                 </button>
               )
             })}
@@ -521,6 +588,28 @@ export const Layout: React.FC<LayoutProps> = ({
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 pb-24 lg:pb-10">
+        {isPenaltyLocked && (
+          <div
+            role="alert"
+            className="hidden lg:flex sticky top-0 z-30 bg-[#7F1D1D] border-b-2 border-[#9F1239] px-6 py-2.5 items-center justify-between gap-3 text-xs font-mono-code tabular-nums font-bold text-white"
+          >
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#FDA4AF] shrink-0" />
+              <span>{penaltyBannerText}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              {activeTab !== 'dashboard' && (
+                <button
+                  type="button"
+                  onClick={() => onSelectTab('dashboard')}
+                  className="px-2.5 py-1 rounded-md bg-[#9F1239] hover:bg-[#881337] border border-white/25 text-[11px] uppercase cursor-pointer"
+                >
+                  Return to Penalty Box
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
           {children}
         </div>
@@ -536,27 +625,38 @@ export const Layout: React.FC<LayoutProps> = ({
             const item = NAV_ITEMS.find((n) => n.id === tabId)!
             const Icon = item.icon
             const active = activeTab === tabId
+            const locked = isTabLocked(tabId)
             return (
               <button
                 key={tabId}
                 type="button"
-                onClick={() => onSelectTab(tabId)}
+                disabled={locked}
+                aria-disabled={locked}
+                onClick={() => {
+                  if (!locked) onSelectTab(tabId)
+                }}
                 aria-current={active ? 'page' : undefined}
-                className={`relative min-h-[48px] flex flex-col items-center justify-center py-1 rounded-lg transition touch-manipulation cursor-pointer ${
-                  active
-                    ? 'text-[#163828] dark:text-[#86EFAC] font-bold'
-                    : 'text-[#4A5950] dark:text-[#98ADA2]'
+                className={`relative min-h-[48px] flex flex-col items-center justify-center py-1 rounded-lg transition touch-manipulation ${
+                  locked
+                    ? 'opacity-40 cursor-not-allowed text-[#4A5950] dark:text-[#98ADA2]'
+                    : active
+                    ? 'text-[#163828] dark:text-[#86EFAC] font-bold cursor-pointer'
+                    : 'text-[#4A5950] dark:text-[#98ADA2] cursor-pointer'
                 }`}
               >
                 <div
                   className={`px-2.5 py-0.5 rounded-md transition ${
-                    active ? 'bg-[#163828]/10 dark:bg-[#1F3329]' : ''
+                    active && !locked ? 'bg-[#163828]/10 dark:bg-[#1F3329]' : ''
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
+                  {locked ? (
+                    <Lock className="w-4 h-4 text-[#9F1239] dark:text-[#FDA4AF]" />
+                  ) : (
+                    <Icon className="w-5 h-5" />
+                  )}
                 </div>
                 <span className="text-[10px] mt-0.5 leading-none">{item.mobileLabel}</span>
-                {tabId === 'flashcards' && dueFlashcards > 0 && (
+                {!locked && tabId === 'flashcards' && dueFlashcards > 0 && (
                   <span
                     className="absolute top-1 right-3 w-2 h-2 rounded-full bg-[#B45309]"
                     aria-label={`${dueFlashcards} flashcards due`}

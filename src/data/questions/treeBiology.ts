@@ -8,10 +8,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "CODIT Walls",
     "stem": "In Dr. Alex Shigo’s CODIT model, which wall is the STRONGEST overall and prevents decay from spreading outward into new wood formed after wounding?",
     "options": [
-      "Wall 1 (plugging of vertical xylem vessels)",
+      "Wall 1 (plugging of vertical xylem vessels and tracheids)",
       "Wall 4 (the barrier zone formed by the cambium)",
-      "Wall 2 (annual growth ring boundaries)",
-      "Wall 3 (ray parenchyma cells)"
+      "Wall 2 (latewood cells at annual growth ring boundaries)",
+      "Wall 3 (living ray parenchyma cells resisting spread)"
     ],
     "correctIndex": 1,
     "explanation": "Wall 4 (the Barrier Zone) is chemically and anatomically distinct tissue formed by the cambium after injury. It is the strongest CODIT wall, isolating old decayed wood from new outer sapwood.",
@@ -40,8 +40,8 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Vascular Cambium",
     "stem": "What tissues does the vascular cambium produce during secondary (diameter) growth?",
     "options": [
-      "Stomata to the outside and rays to the inside",
-      "Phloem to the inside and xylem to the outside",
+      "Stomata to the outside and ray parenchyma to the inside",
+      "Phloem to the inside and functional xylem to the outside",
       "Xylem to the inside and phloem to the outside",
       "Outer bark to the inside and heartwood to the outside"
     ],
@@ -57,9 +57,9 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "stem": "A leaning red oak (an angiosperm) and a leaning eastern white pine (a gymnosperm) both develop reaction wood to right themselves. Where and what type of reaction wood forms in each?",
     "options": [
       "Oak forms compression wood on the lower side; pine forms tension wood on the upper side",
-      "Both form tension wood on the lower side",
+      "Both species form tension wood along the lower side to push the trunk upright",
       "Oak forms tension wood on the upper side; pine forms compression wood on the lower side",
-      "Both form compression wood on the upper side"
+      "Both species form compression wood along the upper side to pull the trunk upright"
     ],
     "correctIndex": 2,
     "explanation": "Hardwoods (angiosperms) form TENSION wood on the UPPER side of leaning stems to pull them upright; conifers (gymnosperms) form COMPRESSION wood on the LOWER side to push them upright.",
@@ -72,10 +72,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Phloem Function",
     "stem": "Girdling a tree trunk completely through the bark and inner bark (phloem) without cutting deeply into the sapwood eventually kills the tree primarily because:",
     "options": [
-      "Lenticels stop absorbing sunlight",
-      "The tree loses all structural support overnight",
-      "Water can no longer travel upward to the leaves immediately",
-      "Sugars (photosynthates) produced in the leaves can no longer be transported downward to feed the roots"
+      "Bark lenticels can no longer absorb atmospheric carbon dioxide for the stem",
+      "Loss of outer periderm eliminates structural tensile strength overnight",
+      "Water and mineral transport upward through the xylem ceases immediately",
+      "Photosynthates from the leaves can no longer move downward to the roots"
     ],
     "correctIndex": 3,
     "explanation": "Phloem conducts carbohydrates downward from source (leaves) to sink (roots). When severed around the entire circumference, roots starve and die, eventually ending water uptake.",
@@ -104,10 +104,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Ray Parenchyma",
     "stem": "What are the two primary functions of wood RAYS in a tree trunk?",
     "options": [
-      "Vertical water conduction and bark shedding",
-      "Preventing vertical decay spread (CODIT Wall 1)",
-      "Photosynthesis and stomatal gas exchange",
-      "Radial (lateral) transport of carbohydrates/nutrients across growth rings and starch storage"
+      "Vertical water conduction upward and seasonal outer bark shedding",
+      "Resisting vertical decay spread by plugging vessels (CODIT Wall 1)",
+      "Light-driven photosynthesis and daytime stomatal gas exchange",
+      "Radial transport of carbohydrates across rings and starch storage"
     ],
     "correctIndex": 3,
     "explanation": "Rays are living parenchyma sheets running radially across growth rings; they transport carbohydrates laterally, store energy, and form CODIT Wall 3 (resisting tangential decay spread).",
@@ -168,10 +168,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Monocot Biology",
     "stem": "Why do climbing spikes cause permanent, non-closing wounds on palm trunks?",
     "options": [
-      "Palms are monocots without a vascular cambium, so they cannot form secondary woundwood or CODIT Wall 4",
-      "Palms only compartmentalize wounds in winter",
-      "Palm sap attracts termites instantly",
-      "Palms have thin phloem that burns in sunlight"
+      "Palms lack a vascular cambium and cannot form woundwood or Wall 4",
+      "Palms compartmentalize trunk wounds only during active summer growth",
+      "Spikes sever the central pith, which is the palm’s sole water conduit",
+      "Palms lack lignin in their vascular bundles, preventing callus closure"
     ],
     "correctIndex": 0,
     "explanation": "Palms have scattered vascular bundles and no vascular cambium; they do not form annual growth rings, woundwood, or Wall 4 barriers.",
@@ -184,10 +184,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Root System Distribution",
     "stem": "In a typical mature urban shade tree, where are the vast majority of fine absorbing roots located?",
     "options": [
-      "3 to 6 feet deep directly beneath the trunk as a single taproot",
-      "In the upper 6 to 12 inches of soil, often extending 2 to 3 times beyond the canopy dripline",
-      "Strictly inside the canopy dripline at 24–36 inches deep",
-      "Uniformly down to 15 feet deep"
+      "Three to six feet deep directly beneath the trunk as a dominant taproot",
+      "In the top 6 to 12 inches of soil, extending 2–3× beyond the dripline",
+      "Strictly inside the canopy dripline at a uniform depth of 24–36 inches",
+      "Evenly distributed throughout the soil profile down to 10–15 feet deep"
     ],
     "correctIndex": 1,
     "explanation": "Absorbing roots require abundant oxygen and moisture, concentrating in the top 12 inches of soil and spreading far beyond the dripline.",
@@ -200,10 +200,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Photosynthesis vs. Respiration",
     "stem": "Which statement accurately compares photosynthesis and cellular respiration in trees?",
     "options": [
-      "Trees stop respiring during dormancy in winter",
-      "Photosynthesis converts CO₂ and water into glucose using light energy; respiration breaks down glucose using oxygen day and night in all living cells",
-      "Photosynthesis occurs day and night in roots; respiration occurs only in green leaves during daylight",
-      "Respiration produces oxygen as a byproduct while photosynthesis consumes oxygen"
+      "Trees halt cellular respiration during winter dormancy until budbreak returns",
+      "Photosynthesis makes glucose using light; respiration uses O₂ day and night",
+      "Photosynthesis runs continuously in roots; respiration occurs only in sunlit leaves",
+      "Respiration releases oxygen as a byproduct while photosynthesis consumes oxygen"
     ],
     "correctIndex": 1,
     "explanation": "Every living cell (including roots and dormant winter cambium) respires continuously using oxygen to convert sugars into usable energy.",
@@ -216,10 +216,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Ring-Porous vs. Diffuse-Porous",
     "stem": "Ring-porous hardwoods (such as red oak and elm) are particularly vulnerable to vascular wilt fungi because:",
     "options": [
-      "They lack stomata on their lower leaves",
-      "They rely heavily on the single outermost ring of very large earlywood vessels for most water transport",
-      "Their xylem lacks cellulose",
-      "They have no tracheids"
+      "They lack functional stomata along the lower epidermis of mature leaves",
+      "They rely heavily on the outermost ring of large earlywood vessels for water",
+      "Their sapwood lacks ray parenchyma needed to form CODIT Wall 3 barriers",
+      "They conduct water exclusively through narrow tracheids without vessel pits"
     ],
     "correctIndex": 1,
     "explanation": "Ring-porous species conduct most of their water through large spring earlywood vessels in the outermost annual ring; when fungi/tyloses plug those vessels, rapid crown wilting ensues.",
@@ -232,10 +232,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Osmosis & Salt Damage",
     "stem": "How does excessive de-icing salt or over-fertilization in the root zone injure tree roots via osmosis?",
     "options": [
-      "It turns xylem sap into solid starch",
-      "High dissolved solute concentration lowers soil water potential, pulling water OUT of root cells (\"physiological drought\")",
-      "It forces too much water into roots until cells burst",
-      "It immediately neutralizes chlorophyll in the trunk"
+      "Excess chloride converts stored root starch into insoluble cellulose",
+      "High soil solutes lower water potential, pulling water out of root cells",
+      "High sodium concentrations force excess water into roots until cells rupture",
+      "Dissolved salts directly neutralize chlorophyll inside cortical root cells"
     ],
     "correctIndex": 1,
     "explanation": "Water moves by osmosis from higher water potential to lower water potential. High salt concentration makes soil water potential lower than root cells, preventing uptake or drawing water out.",
@@ -280,10 +280,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Heartwood vs. Sapwood",
     "stem": "Which statement correctly distinguishes heartwood from sapwood?",
     "options": [
-      "All tree species have bright red heartwood",
-      "Sapwood is outer xylem containing living parenchyma and conducting water; heartwood is older non-conducting inner wood darkened by decay-resistant extractives",
       "Heartwood is living, actively conducting outer wood; sapwood is dead inner wood",
-      "Heartwood conducts sugars downward while sapwood conducts water upward"
+      "Sapwood conducts water with living parenchyma; heartwood is non-conducting inner wood",
+      "Heartwood transports sugars downward from leaves while sapwood moves water upward",
+      "Sapwood forms only in young trees and converts completely to heartwood at maturity"
     ],
     "correctIndex": 1,
     "explanation": "As sapwood ages inward, living parenchyma cells die and deposit phenolic extractives/resins, forming non-conducting heartwood that provides structural support and natural decay resistance.",
@@ -312,7 +312,7 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Drought Hormone",
     "stem": "During severe water stress, which plant hormone signals leaf guard cells to close stomata to conserve water?",
     "options": [
-      "Chlorophyll",
+      "Cytokinin",
       "Abscisic acid (ABA)",
       "Gibberellin",
       "Auxin"
@@ -328,10 +328,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Meristems",
     "stem": "Primary growth (increase in shoot and root LENGTH) is driven by which type of meristem?",
     "options": [
-      "Vascular cambium",
-      "Heartwood parenchyma",
+      "Vascular cambium (lateral meristem)",
+      "Intercalary ray parenchyma cells",
       "Apical meristems at shoot and root tips",
-      "Cork cambium (phellogen)"
+      "Cork cambium (phellogen layer)"
     ],
     "correctIndex": 2,
     "explanation": "Apical meristems produce primary elongation growth at shoot/root tips; lateral meristems (vascular cambium and cork cambium) produce secondary radial/diameter growth.",
@@ -344,10 +344,10 @@ export const TREE_BIOLOGY_QUESTIONS: Question[] = [
     "topic": "Transpiration Pull",
     "stem": "What primary physical force pulls water upward hundreds of feet from roots to canopy leaves in tall trees?",
     "options": [
-      "Root pressure alone",
-      "Gravity inversion in heartwood",
-      "Active muscular pumping by phloem cells",
-      "Transpirational pull (cohesion-tension) driven by water evaporation from leaf stomata"
+      "Positive root pressure generated by active mineral uptake in fine roots",
+      "Capillary rise through wide non-living heartwood vessels in the trunk",
+      "Active osmotic pumping driven by living sieve-tube cells in the phloem",
+      "Transpirational pull (cohesion-tension) driven by stomatal evaporation"
     ],
     "correctIndex": 3,
     "explanation": "As water evaporates from stomata during transpiration, negative pressure (tension) pulls an unbroken cohesive column of water molecules upward through xylem conduits.",

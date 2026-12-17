@@ -8,10 +8,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Ideal Soil Composition",
     "stem": "An ideal loam soil for healthy tree root growth consists of approximately what volume percentages?",
     "options": [
-      "80% mineral solids, 10% water, 10% air",
-      "25% solid material, 50% water, 25% organic matter",
-      "50% sand, 50% clay, 0% air",
-      "50% solid material (45% mineral, 5% organic), 25% water, and 25% air pore space"
+      "60% mineral solids, 10% organic matter, 15% water, and 15% air pore space",
+      "40% mineral solids, 15% organic matter, 30% water, and 15% air pore space",
+      "50% mineral solids, 20% organic matter, 15% water, and 15% air pore space",
+      "45% mineral solids, 5% organic matter, 25% water, and 25% air pore space"
     ],
     "correctIndex": 3,
     "explanation": "Ideal soil is roughly half solid space (45% mineral + 5% organic matter) and half pore space—evenly split between water-holding micropores (25%) and air-filled macropores (25%).",
@@ -24,10 +24,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Soil pH Range",
     "stem": "Within what soil pH range are most essential macro- and micronutrients maximally available to the majority of landscape trees?",
     "options": [
-      "8.0 to 8.5 (strongly alkaline)",
+      "7.5 to 8.2 (moderately alkaline)",
       "6.0 to 6.5 (slightly acidic)",
-      "4.0 to 4.5",
-      "9.0 to 9.5"
+      "4.5 to 5.2 (strongly acidic)",
+      "7.0 to 7.5 (neutral to alkaline)"
     ],
     "correctIndex": 1,
     "explanation": "Most trees thrive in slightly acidic soils (pH 6.0–6.5), where both macronutrients and micronutrients (like iron and manganese) remain soluble.",
@@ -56,10 +56,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Cation Exchange Capacity (CEC)",
     "stem": "Why do soils rich in clay and organic matter typically have a higher Cation Exchange Capacity (CEC) than pure sandy soils?",
     "options": [
-      "Clay and organic matter particles carry abundant NEGATIVE surface charges that attract and hold positively charged nutrient ions (cations)",
-      "Sand particles are too small to hold water",
-      "Clay eliminates soil pores completely",
-      "Organic matter carries strong positive charges"
+      "Clay and humus particles carry abundant negative surface charges that attract and hold positively charged cations",
+      "Clay and humus particles carry strong positive surface charges that bind negatively charged nitrate and sulfate",
+      "Clay minerals have larger individual particle diameters that create wider macropores for nutrient storage",
+      "Organic matter raises soil bulk density, slowing percolation so dissolved fertilizers cannot leach downward"
     ],
     "correctIndex": 0,
     "explanation": "Negative sites on clay minerals and humus bind essential positively charged cations (Ca²⁺, Mg²⁺, K⁺, NH₄⁺), preventing nutrient leaching and increasing fertility and pH buffering capacity.",
@@ -72,10 +72,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Texture vs. Structure",
     "stem": "Which statement correctly distinguishes soil TEXTURE from soil STRUCTURE?",
     "options": [
-      "Texture is the relative proportion of sand, silt, and clay (inherent); structure is how those particles aggregate into peds (easily damaged by compaction)",
-      "Texture is easily improved by tilling; structure cannot be changed",
-      "Texture refers only to organic mulch; structure refers to bedrock",
-      "They are exact synonyms"
+      "Texture is the inherent proportion of sand, silt, and clay; structure is how particles aggregate into peds",
+      "Texture describes how mineral particles clump into peds; structure is the permanent ratio of sand, silt, and clay",
+      "Texture describes soil organic matter content and drainage; structure describes bedrock depth and soil pH",
+      "Texture is easily altered by rotary tilling and topdressing; structure is an inherent mineral property"
     ],
     "correctIndex": 0,
     "explanation": "Soil texture is a permanent mineral ratio, whereas soil structure (aggregation creating vital macropores) can be destroyed by wet-soil compaction or improved with organic mulch and biological activity.",
@@ -88,10 +88,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Adjusting Soil pH",
     "stem": "Which soil amendment is used to RAISE soil pH (make overly acidic soil less acidic), and which is used to LOWER soil pH (make alkaline soil more acidic)?",
     "options": [
-      "Nitrogen raises pH; potassium lowers pH",
-      "Sand raises pH; clay lowers pH",
-      "Lime raises pH; elemental sulfur lowers pH",
-      "Sulfur raises pH; lime lowers pH"
+      "Gypsum raises soil pH; dolomitic lime lowers soil pH",
+      "Potassium sulfate raises soil pH; dolomitic lime lowers soil pH",
+      "Agricultural lime raises soil pH; elemental sulfur lowers soil pH",
+      "Elemental sulfur raises soil pH; calcitic lime lowers soil pH"
     ],
     "correctIndex": 2,
     "explanation": "Agricultural lime (calcium/magnesium carbonate) neutralizes acidity to raise pH; elemental sulfur (oxidized by soil bacteria into sulfuric acid) lowers pH—though lowering pH in calcareous soils is often temporary.",
@@ -104,10 +104,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Mycorrhizae",
     "stem": "What is the mutually beneficial (symbiotic) exchange that occurs between mycorrhizal fungi and tree roots?",
     "options": [
-      "Fungi harden the bark against borers while the tree gives them oxygen",
-      "Fungi vastly increase water and mineral (especially phosphorus) absorption for the tree; the tree supplies carbohydrates (sugars) to the fungi",
-      "Mycorrhizae decay heartwood to produce hollow stems",
-      "Fungi kill soil bacteria while the tree provides nitrogen gas"
+      "Fungi fix atmospheric nitrogen gas into ammonia while the tree supplies mineral phosphorus and water",
+      "Fungi expand water and mineral (especially phosphorus) uptake while the tree supplies carbohydrates",
+      "Fungi decompose dead bark into humus around the root flare while the tree supplies dissolved oxygen",
+      "Fungi produce defensive tannins in the root cortex while the tree supplies amino acids and calcium"
     ],
     "correctIndex": 1,
     "explanation": "Mycorrhizal fungal hyphae act as microscopic root extensions, dramatically boosting nutrient/water uptake in exchange for photosynthates from the host tree.",
@@ -120,10 +120,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Soil Water States",
     "stem": "After a heavy rain saturates a well-drained loam soil and gravitational water finishes draining away, the soil reaches:",
     "options": [
-      "Permanent wilting point",
-      "Hydrophobic crusting",
-      "Complete desiccation",
-      "Field capacity (ideal state: micropores hold available water, macropores hold air)"
+      "Permanent wilting point, where remaining hygroscopic water is held too tightly for root uptake",
+      "Saturation capacity, where both macropores and micropores remain completely filled with water",
+      "Capillary equilibrium, where gravitational drainage reverses and pulls groundwater upward",
+      "Field capacity, where micropores hold available water and macropores hold soil air"
     ],
     "correctIndex": 3,
     "explanation": "Field capacity is the optimal moisture balance where excess gravitational water has drained from macropores (restoring oxygen) while capillary water fills micropores for root uptake.",
@@ -152,10 +152,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Soil Compaction Effects",
     "stem": "When heavy foot traffic or machinery compacts a landscape soil, which physical change happens FIRST and harms roots most severely?",
     "options": [
-      "Large macropores collapse, sharply reducing soil aeration (O₂), water infiltration, and root penetration while increasing bulk density",
-      "Soil pH drops to 2.0",
-      "Bulk density decreases and soil gets fluffier",
-      "Soil texture changes from clay to sand"
+      "Large macropores collapse, reducing soil aeration, water infiltration, and root penetration as bulk density rises",
+      "Fine clay particles fracture into silt, lowering cation exchange capacity and accelerating mineral leaching",
+      "Soil micropores expand while bulk density drops, causing rapid gravitational drainage and root desiccation",
+      "Organic matter oxidizes rapidly into carbon dioxide, dropping soil pH and mobilizing toxic manganese ions"
     ],
     "correctIndex": 0,
     "explanation": "Compaction crushes large air-conducting macropores first, spiking bulk density, starving roots of oxygen, and causing surface runoff/ponding.",
@@ -168,10 +168,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Slow-Release vs. Quick-Release Fertilizers",
     "stem": "Under ANSI A300 Clause 6, why are slow-release nitrogen fertilizers (containing ≥ 50% Water-Insoluble Nitrogen / WIN) generally preferred over quick-release fertilizers for urban trees?",
     "options": [
-      "They have a lower salt index (less root burn), reduce groundwater nitrate leaching, and release nutrients steadily over a longer period",
-      "Slow-release fertilizers sterilize weed seeds",
-      "Quick-release fertilizers do not dissolve in water",
-      "Slow-release fertilizers cost less per pound of nitrogen"
+      "They have a lower salt index, reduce nitrate leaching, and release nutrients steadily over time",
+      "They acidify alkaline urban soils immediately while supplying high-solubility nitrate to deep roots",
+      "They stimulate rapid spring shoot elongation that helps stressed trees outgrow boring insects",
+      "They require fewer pounds of product per square foot and cost significantly less per unit of nitrogen"
     ],
     "correctIndex": 0,
     "explanation": "Slow-release nitrogen minimizes fertilizer salt burn, prevents excess flush of tender pest-prone shoots, and reduces environmental runoff/leaching.",
@@ -200,10 +200,10 @@ export const SOIL_MANAGEMENT_QUESTIONS: Question[] = [
     "topic": "Irrigation Best Practices",
     "stem": "For established landscape trees during extended dry periods, which irrigation strategy promotes the healthiest, most drought-resilient root system?",
     "options": [
-      "Shallow 5-minute daily lawn-sprinkler runs",
-      "Deep, infrequent soaking across the broad root zone (wetting top 8–12 inches) followed by drying toward field capacity",
-      "Flooding the root zone continuously every day",
-      "Spraying water directly onto the trunk bark at noon"
+      "Brief 10-minute daily lawn-sprinkler cycles that keep the top 2 inches of turf and soil constantly moist",
+      "Deep, infrequent soaking across the root zone to 8–12 inches, allowing partial drying between cycles",
+      "Continuous drip irrigation directly against the trunk flare so water moves downward along buttress roots",
+      "Weekly overhead canopy misting at midday to lower leaf temperature and reduce stomatal transpiration"
     ],
     "correctIndex": 1,
     "explanation": "Deep, infrequent irrigation moistens the full absorbing root zone and encourages deeper, resilient roots while allowing soil oxygen to replenish between waterings.",

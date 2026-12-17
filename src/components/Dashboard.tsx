@@ -11,24 +11,39 @@ import {
   Compass,
   FlaskConical,
   Layers,
+  ShieldCheck,
   Target,
   TrendingUp,
+  XCircle,
 } from 'lucide-react'
 import { DOMAINS, DOMAIN_MAP, ISA_PASSING_SCORE, SIX_WEEK_ROADMAP } from '../data/domains'
 import { FLASHCARDS } from '../data/flashcards'
 import { ALL_QUESTIONS } from '../data/questions'
 import { useProgress } from '../store/useProgress'
+import { TodaysMission } from './TodaysMission'
 import type { DomainId, NavTab } from '../types'
 
 interface DashboardProps {
-  onNavigate: (tab: NavTab, options?: { domainId?: DomainId; quickQuizMode?: string }) => void
+  onNavigate: (
+    tab: NavTab,
+    options?: {
+      domainId?: DomainId
+      quickQuizMode?: string
+      questionCount?: number
+    }
+  ) => void
+  onLaunchTruckMode: (domainId?: DomainId) => void
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
+export const Dashboard: React.FC<DashboardProps> = ({
+  onNavigate,
+  onLaunchTruckMode,
+}) => {
   const {
     progress,
     readinessScore,
     isExamReady,
+    threeFactorReadiness,
     domainMastery,
     weakestDomains,
     missedQuestionIds,
@@ -65,8 +80,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
     )
   )
 
+  const factorsMetCount =
+    (threeFactorReadiness.weightedReady ? 1 : 0) +
+    (threeFactorReadiness.tier12FloorMet ? 1 : 0) +
+    (threeFactorReadiness.hasPassing200Sim ? 1 : 0)
+
   return (
     <div className="space-y-6">
+      {/* 50-Day Sprint Mission / Penalty Box Takeover */}
+      <TodaysMission
+        onNavigate={onNavigate}
+        onLaunchTruckMode={onLaunchTruckMode}
+      />
+
       {/* Technical Manual Masthead & Readiness Ledger */}
       <section className="rounded-xl bg-[#163828] dark:bg-[#121D17] text-[#E6EFE9] border border-[#0F291D] dark:border-[#1F3329] p-5 sm:p-7">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -173,6 +199,134 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
               <span>{daysUntilExam}d remaining</span>
               <span>{progress.completedChapters.length}/10 chapters</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3-Factor 76% ISA Readiness Gate */}
+      <section
+        aria-label="3-Factor 76% Readiness Gauge"
+        className="rounded-xl bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] p-4 sm:p-5 space-y-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#163828] dark:text-[#86EFAC]" />
+            <h2 className="font-display text-base sm:text-lg font-bold">
+              3-Factor 76% Exam Readiness Gate
+            </h2>
+          </div>
+          <span
+            className={`text-[11px] font-mono-code tabular-nums font-bold px-2.5 py-1 rounded-md border ${
+              threeFactorReadiness.allFactorsMet
+                ? 'bg-[#15803D]/15 border-[#15803D]/40 text-[#15803D] dark:text-[#86EFAC]'
+                : 'bg-[#B45309]/15 border-[#B45309]/40 text-[#B45309] dark:text-[#FCD34D]'
+            }`}
+          >
+            {threeFactorReadiness.allFactorsMet
+              ? '3/3 GATES CLEARED · READY TO SIT'
+              : `${factorsMetCount}/3 GATES MET`}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {/* Factor 1: Weighted >= 76% */}
+          <div
+            className={`rounded-lg border p-3.5 space-y-1.5 ${
+              threeFactorReadiness.weightedReady
+                ? 'bg-[#15803D]/8 border-[#15803D]/40'
+                : 'bg-[#FAF9F5] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#4A5950] dark:text-[#98ADA2]">
+                1. Weighted Score
+              </span>
+              {threeFactorReadiness.weightedReady ? (
+                <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" />
+              )}
+            </div>
+            <div className="font-mono-code tabular-nums text-xl font-bold text-[#14231B] dark:text-white">
+              {threeFactorReadiness.weightedScore}%{' '}
+              <span className="text-xs font-normal text-[#4A5950] dark:text-[#98ADA2]">
+                / ≥{ISA_PASSING_SCORE}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-sm bg-[#E5E1D6] dark:bg-[#192820] overflow-hidden">
+              <div
+                className={`h-full transition-all ${
+                  threeFactorReadiness.weightedReady ? 'bg-[#15803D]' : 'bg-[#B45309]'
+                }`}
+                style={{ width: `${Math.min(100, Math.max(2, threeFactorReadiness.weightedScore))}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Factor 2: Tier 1-2 Floor >= 70% */}
+          <div
+            className={`rounded-lg border p-3.5 space-y-1.5 ${
+              threeFactorReadiness.tier12FloorMet
+                ? 'bg-[#15803D]/8 border-[#15803D]/40'
+                : 'bg-[#FAF9F5] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#4A5950] dark:text-[#98ADA2]">
+                2. Tier 1–2 Floor (≥70%)
+              </span>
+              {threeFactorReadiness.tier12FloorMet ? (
+                <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" />
+              )}
+            </div>
+            <div className="font-mono-code tabular-nums text-xl font-bold text-[#14231B] dark:text-white">
+              {threeFactorReadiness.tier12FloorMet
+                ? 'ALL 8 ≥70%'
+                : `${threeFactorReadiness.weakTier12Domains.length} BELOW 70%`}
+            </div>
+            <p className="text-[11px] text-[#4A5950] dark:text-[#98ADA2] truncate">
+              {threeFactorReadiness.tier12FloorMet
+                ? 'No high-weight domain (≥9%) below floor'
+                : `Fix: ${threeFactorReadiness.weakTier12Domains
+                    .slice(0, 3)
+                    .map((id) => DOMAIN_MAP[id]?.shortName ?? id)
+                    .join(', ')}${
+                    threeFactorReadiness.weakTier12Domains.length > 3 ? '…' : ''
+                  }`}
+            </p>
+          </div>
+
+          {/* Factor 3: Passing 200-Q Sim >= 1 */}
+          <div
+            className={`rounded-lg border p-3.5 space-y-1.5 ${
+              threeFactorReadiness.hasPassing200Sim
+                ? 'bg-[#15803D]/8 border-[#15803D]/40'
+                : 'bg-[#FAF9F5] dark:bg-[#0C1310] border-[#D8D5CA] dark:border-[#1F3329]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-mono-code font-bold uppercase tracking-wider text-[#4A5950] dark:text-[#98ADA2]">
+                3. Full 200-Q Sim Pass
+              </span>
+              {threeFactorReadiness.hasPassing200Sim ? (
+                <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+              ) : (
+                <XCircle className="w-4 h-4 text-[#9F1239] dark:text-[#FDA4AF] shrink-0" />
+              )}
+            </div>
+            <div className="font-mono-code tabular-nums text-xl font-bold text-[#14231B] dark:text-white">
+              {threeFactorReadiness.passing200SimCount}{' '}
+              <span className="text-xs font-normal text-[#4A5950] dark:text-[#98ADA2]">
+                / ≥1 PASS
+              </span>
+            </div>
+            <p className="text-[11px] text-[#4A5950] dark:text-[#98ADA2]">
+              {threeFactorReadiness.hasPassing200Sim
+                ? 'Full-length 3h 30m stamina verified'
+                : 'Complete & pass at least one 200-Q sim'}
+            </p>
           </div>
         </div>
       </section>

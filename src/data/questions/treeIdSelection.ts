@@ -8,9 +8,9 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Leaf & Bud Arrangement",
     "stem": "Which group of trees ALL share OPPOSITE leaf and bud arrangement (remembered by MADCapHorse)?",
     "options": [
-      "Oak, Elm, Birch, Cherry",
-      "Pine, Spruce, Oak, Sweetgum",
-      "Hickory, Walnut, Beech, Sycamore",
+      "Oak, Elm, Birch, Black Cherry",
+      "Pine, Spruce, Sweetgum, Tulip Poplar",
+      "Hickory, Walnut, Beech, American Sycamore",
       "Maple, Ash, Dogwood, Buckeye/Horsechestnut"
     ],
     "correctIndex": 3,
@@ -24,10 +24,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Simple vs. Compound Leaves",
     "stem": "What is the most reliable anatomical feature used to distinguish a simple leaf from an individual leaflet of a compound leaf?",
     "options": [
-      "Leaflets always have smooth margins",
-      "Simple leaves are always larger than leaflets",
-      "Compound leaves only grow on evergreens",
-      "An axillary bud is present at the base of the petiole of an entire leaf, never at the base of an individual leaflet"
+      "Leaflets consistently exhibit entire margins whereas simple leaves are serrate",
+      "Simple leaves attach directly to woody twigs without a distinct petiole stalk",
+      "Compound leaves always drop individual leaflets simultaneously in autumn",
+      "An axillary bud sits at the base of the leaf petiole, never at a leaflet base"
     ],
     "correctIndex": 3,
     "explanation": "Check the node along the twig: an axillary bud sits in the axil of a true leaf (whether simple or compound), whereas individual leaflets along a rachis lack buds at their bases.",
@@ -40,10 +40,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Binomial Nomenclature",
     "stem": "Which scientific name and cultivar format is written CORRECTLY according to international botanical nomenclature?",
     "options": [
-      "Acer Rubrum 'october glory'",
-      "Acer rubrum 'October Glory' (with Acer rubrum italicized and cultivar upright in single quotes)",
-      "ACER RUBRUM (October Glory)",
-      "acer Rubrum \"October Glory\""
+      "Acer Rubrum 'october glory' (capitalized epithet, italicized lowercase cultivar)",
+      "Acer rubrum 'October Glory' (italicized binomial, upright single-quoted cultivar)",
+      "ACER RUBRUM \"October Glory\" (uppercase binomial, upright double-quoted cultivar)",
+      "acer rubrum (October Glory) (lowercase binomial, cultivar enclosed in parentheses)"
     ],
     "correctIndex": 1,
     "explanation": "Genus is capitalized, specific epithet is lowercase, both italicized; Cultivar names are capitalized, upright (non-italic), and enclosed in single quotation marks.",
@@ -88,10 +88,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "USDA Hardiness Zones",
     "stem": "What climate measurement defines the USDA Plant Hardiness Zone Map?",
     "options": [
-      "Peak summer afternoon heat index",
+      "Average annual peak summer afternoon heat index",
       "Average annual extreme minimum winter temperature",
-      "Average spring wind speed",
-      "Annual total rainfall"
+      "Average frost-free growing season length in days",
+      "Average annual precipitation and winter snowpack"
     ],
     "correctIndex": 1,
     "explanation": "USDA Hardiness Zones divide regions into 10 °F bands (and 5 °F a/b subzones) based on average annual extreme minimum winter temperature.",
@@ -120,10 +120,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Taxonomic Hierarchy",
     "stem": "Two trees share the same GENUS (e.g., Quercus alba and Quercus rubra) but different specific epithets. Which statement is true?",
     "options": [
-      "They must be identical clones",
-      "They automatically belong to the same botanical Family (Fagaceae) and share closely related characteristics",
-      "They cannot grow in the same climate zone",
-      "One is a conifer and one is a broadleaf"
+      "They are genetically identical clones from one parent cultivar",
+      "They belong to the same botanical Family and share closely related traits",
+      "They can freely interbreed to produce fertile offspring",
+      "They share the same species epithet across separate Orders"
     ],
     "correctIndex": 1,
     "explanation": "In the hierarchy Kingdom → Phylum → Class → Order → Family → Genus → Species, any two species sharing a Genus automatically share the same Family and higher ranks.",
@@ -152,9 +152,9 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Urban Site Constraints",
     "stem": "In heavily paved downtown streetscapes, what below-ground factor is most frequently the #1 constraint limiting mature tree size and lifespan?",
     "options": [
-      "Lack of synthetic fertilizer",
-      "Excessive earthworm populations",
-      "Too much shade from buildings",
+      "Insufficient annual applications of granular nitrogen fertilizer",
+      "Excessive shading from adjacent multistory commercial buildings",
+      "Elevated winter soil temperatures from underground steam lines",
       "Insufficient uncompacted soil volume for root growth, water, and oxygen"
     ],
     "correctIndex": 3,
@@ -169,9 +169,9 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "stem": "In the botanical name Platanus × acerifolia (London planetree), what does the multiplication symbol (\"×\") signify?",
     "options": [
       "An interspecific hybrid cross between two parent species",
-      "A patented grafted cultivar",
-      "A dwarf weeping mutation",
-      "An invasive regulated species"
+      "A vegetatively propagated patented cultivar",
+      "A naturally occurring botanical variety restricted to one region",
+      "A grafted rootstock combination engineered for alkaline urban soils"
     ],
     "correctIndex": 0,
     "explanation": "The \"×\" denotes a hybrid (here, between American sycamore Platanus occidentalis and Oriental planetree Platanus orientalis).",
@@ -200,10 +200,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Oak Subgroups",
     "stem": "How do leaves of the White Oak group generally differ from leaves of the Red Oak group?",
     "options": [
-      "White oaks are always evergreen; red oaks are always deciduous",
-      "White oaks have compound leaves; red oaks have simple leaves",
-      "White oaks have opposite leaves; red oaks have alternate leaves",
-      "White oaks have rounded lobes without bristle tips; red oaks have pointed lobes ending in bristle tips"
+      "White oaks retain evergreen foliage year-round; red oaks are strictly deciduous",
+      "White oaks bear pinnately compound leaves; red oaks bear simple lobed leaves",
+      "White oaks have opposite bud arrangement; red oaks have alternate bud arrangement",
+      "White oaks have rounded, bristle-free lobes; red oaks have bristle-tipped lobes"
     ],
     "correctIndex": 3,
     "explanation": "White oaks (Quercus alba, Q. macrocarpa) have rounded, bristle-free lobes (and acorns maturing in 1 year); Red oaks (Q. rubra, Q. palustris) have pointed bristle-tipped lobes (and are far more rapidly killed by Oak Wilt!).",
@@ -216,10 +216,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Dichotomous Keys",
     "stem": "How does a dichotomous identification key work?",
     "options": [
-      "By sorting trees alphabetically by common name",
-      "By analyzing DNA barcodes in the field",
-      "By presenting a sequence of paired, mutually exclusive contrasting choices (\"couplets\") that narrow down to a single species",
-      "By matching bark color against a single chart"
+      "By grouping specimens alphabetically by botanical family and regional hardiness zone",
+      "By comparing twig anatomy against a single matrix of bark texture and mature height",
+      "By using sequential paired contrasting choices (couplets) to narrow to a species",
+      "By ranking observed leaf, bud, and fruit traits on a weighted numerical scoring scale"
     ],
     "correctIndex": 2,
     "explanation": "Dichotomous (\"divided into two\") keys offer sequential pairs of contrasting morphological statements until the plant is identified.",
@@ -232,10 +232,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Acclimation vs. Hardiness",
     "stem": "A tree species is genetically rated hardy to USDA Zone 5, yet a nursery specimen shipped from a mild winter climate dies during an early November freeze in Zone 5. Why?",
     "options": [
-      "The tree failed to undergo proper seasonal acclimation (hardening off) before the sudden freeze",
-      "It lacked mycorrhizae in the container",
-      "The USDA zone map was wrong",
-      "It had too much nitrogen removed"
+      "The tree failed to undergo seasonal acclimation before the sudden freeze",
+      "The container substrate lacked native ectomycorrhizae",
+      "The species' genetic cold-hardiness rating shifts downward after transplanting",
+      "Late-season root pruning depleted stored starch reserves needed for dormancy"
     ],
     "correctIndex": 0,
     "explanation": "Hardiness is genetic cold potential, while acclimation is the physiological process triggered by shortening photoperiod and cooling temperatures that prepares tissues for freezing.",
@@ -248,10 +248,10 @@ export const TREE_ID_SELECTION_QUESTIONS: Question[] = [
     "topic": "Functional Selection",
     "stem": "Which functional attribute is MOST important when selecting a tree for a narrow urban street median exposed to winter road de-icing salts and reflected asphalt heat?",
     "options": [
-      "Shallow aggressive surface buttress roots",
-      "High salt tolerance, drought/heat tolerance, and narrow upright or high-clearance crown habit",
-      "Heavy fleshy fruit production",
-      "Low pendulous branching down to the ground"
+      "Rapid early caliper growth paired with shallow, aggressive surface buttress roots",
+      "High salt, heat, and drought tolerance with an upright or high-clearance crown",
+      "Dense, low-branching evergreen foliage extending down to ground level for screening",
+      "Prolific annual fruit production paired with broad, weeping lateral scaffold limbs"
     ],
     "correctIndex": 1,
     "explanation": "Tough median sites demand salt, heat, and drought tolerance plus structural form that clears traffic sightlines and vehicle envelopes.",

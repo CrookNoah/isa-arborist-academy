@@ -11,8 +11,9 @@ import { TREES_CONSTRUCTION_QUESTIONS } from './treesConstruction'
 import { SOIL_MANAGEMENT_QUESTIONS } from './soilManagement'
 import { URBAN_FORESTRY_QUESTIONS } from './urbanForestry'
 import { EXAM_FORM_B_QUESTIONS } from './examFormB'
+import { MATH_DRILL_QUESTIONS } from './mathDrills'
 
-export { EXAM_FORM_B_QUESTIONS }
+export { EXAM_FORM_B_QUESTIONS, MATH_DRILL_QUESTIONS }
 
 export const EXAM_FORM_A_QUESTIONS: Question[] = [
   ...SAFE_WORK_PRACTICES_QUESTIONS,
@@ -30,6 +31,7 @@ export const EXAM_FORM_A_QUESTIONS: Question[] = [
 export const ALL_QUESTIONS: Question[] = [
   ...EXAM_FORM_A_QUESTIONS,
   ...EXAM_FORM_B_QUESTIONS,
+  ...MATH_DRILL_QUESTIONS,
 ]
 
 export const QUESTION_MAP: Record<string, Question> = Object.fromEntries(

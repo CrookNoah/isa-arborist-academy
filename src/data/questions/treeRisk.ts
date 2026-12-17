@@ -8,10 +8,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "TRAQ Fundamentals",
     "stem": "Under the ISA Tree Risk Assessment Qualification (TRAQ) framework, which two essential components must BOTH be present for tree risk to exist?",
     "options": [
-      "A tree/part with potential to fail AND a target that could be struck",
-      "A fungal conk and a leaning trunk",
-      "An insurance policy and a municipal ordinance",
-      "A tree taller than 40 feet and high wind"
+      "A tree or tree part with potential to fail and a target that could be struck",
+      "A structural defect in the main stem with prior limb failure",
+      "An active wood-decay fungal fruiting body and a trunk lean exceeding 15 degrees",
+      "A mature crown taller than 40 feet and documented exposure to seasonal storm winds"
     ],
     "correctIndex": 0,
     "explanation": "Risk requires both likelihood of failure/impact and a target (people, property, or activities). Without a target within striking distance, there is no risk.",
@@ -26,8 +26,8 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "options": [
       "Level 2 (Basic)",
       "Level 3 (Advanced)",
-      "Level 4 (Forensic)",
-      "Level 1 (Limited Visual)"
+      "Level 1 (Limited Visual)",
+      "Level 2 (Walk-By Visual)"
     ],
     "correctIndex": 0,
     "explanation": "Level 1 is a limited visual drive-by/walk-by; Level 2 is a 360° basic ground assessment with simple tools; Level 3 uses advanced diagnostics (climbing, resistograph, sonic tomography, pull tests).",
@@ -72,10 +72,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Cabling Two-Thirds Rule",
     "stem": "According to ANSI A300 Clause 7 (Supplemental Support Systems), where should a support cable ideally be installed along codominant stems?",
     "options": [
-      "Approximately two-thirds of the distance from the crotch to the branch tips",
-      "At the very outermost twig tips",
-      "Approximately one-third of the distance from the crotch to the branch tips",
-      "Right at the crotch union"
+      "Approximately two-thirds of the distance from the union to the branch tips",
+      "Approximately one-half of the distance from the union to the outer crown tips",
+      "Approximately one-third of the distance from the union to the branch tips",
+      "Approximately three-quarters of the distance from the base to the crown apex"
     ],
     "correctIndex": 0,
     "explanation": "Installing a cable ~2/3 of the distance from the weak union to the crown tips provides optimal mechanical leverage while still anchoring into wood of adequate diameter.",
@@ -88,8 +88,8 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Decay Fungi Types",
     "stem": "Which type of wood decay fungus primarily degrades CELLULOSE, leaving behind darkened, cubical, brittle wood that can snap suddenly with little bending?",
     "options": [
-      "Powdery mildew",
-      "Sooty mold",
+      "Soft rot",
+      "Sapwood rot",
       "Brown rot",
       "White rot"
     ],
@@ -105,9 +105,9 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "stem": "How must Extra High Strength (EHS) 7-strand steel cable be terminated onto a heavy-duty thimble?",
     "options": [
       "Preformed dead-end grips (tree grips)",
-      "Standard U-bolt cable clamps only",
-      "Square knot with wire ties",
-      "Hand-wrapped eye splice"
+      "Three-wrap hand-twisted eye splice",
+      "Double U-bolt wire rope clips torqued to spec",
+      "Swaged aluminum compression sleeves"
     ],
     "correctIndex": 0,
     "explanation": "EHS steel cable is too stiff and strong to bend by hand into an eye splice; it MUST be terminated using matching preformed dead-end grips and heavy-duty thimbles.",
@@ -120,10 +120,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Lag Hooks vs. Through-Hardware",
     "stem": "When is it INAPPROPRIATE to install lag hooks (J-lags) as cabling anchors?",
     "options": [
-      "In sound 6-inch diameter oak limbs",
-      "When installing 7-strand common-grade cable",
-      "When drilling a pilot hole slightly smaller than the lag diameter",
-      "In decayed wood, soft-wooded species, or limbs larger than ~8–10 inches in diameter"
+      "In sound 6-inch diameter oak limbs supporting moderate crown weight",
+      "When anchoring 7-strand common-grade steel cable in dense hardwood",
+      "When installed into a pilot hole drilled 1/16 inch smaller than the lag",
+      "In decayed wood, soft-wooded species, or limbs over 8–10 inches"
     ],
     "correctIndex": 3,
     "explanation": "Lag hooks rely solely on thread friction in wood and pull out easily in decayed wood or oversized heavy limbs—use through-hardware (eye bolts or amon-eye nuts with heavy round washers) instead.",
@@ -136,10 +136,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Bracing + Cabling Rule",
     "stem": "When rigid threaded steel bracing rods are installed through a split codominant union, what additional support system should ALWAYS be installed?",
     "options": [
-      "Guy wires staked to the ground",
-      "A copper lightning ground rod",
-      "A concrete cavity fill",
-      "One or more support cables higher in the crown above the union"
+      "Subsurface root-plate guying opposite the split union",
+      "A second set of threaded rods at the root flare base",
+      "A heavy steel collar band bolted around the union",
+      "One or more support cables installed higher in the crown"
     ],
     "correctIndex": 3,
     "explanation": "Bracing resists twisting and shearing at the crotch, while cabling higher up (~2/3 rule) absorbs spreading leverage forces so the split does not pry apart around the rigid rod.",
@@ -152,10 +152,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Included Bark",
     "stem": "Why is a V-shaped codominant union containing included bark structurally weaker than a wide U-shaped branch union?",
     "options": [
-      "Trapped bark prevents wood fibers from interlocking and acts like a wedge forcing the stems apart as they grow",
-      "U-shaped unions lack a branch collar",
-      "Included bark prevents sunlight from reaching the trunk",
-      "Included bark attracts emerald ash borer"
+      "Trapped bark prevents wood fibers from interlocking and acts like a wedge",
+      "Narrow unions lack sapwood vessels, restricting water transport",
+      "Compressed bark tissue accelerates brown rot colonization along the main trunk",
+      "Vertical stem alignment eliminates reaction wood formation along the outer flare"
     ],
     "correctIndex": 0,
     "explanation": "Without overlapping trunk-and-branch wood collars, included bark separates the stems internally and creates high splitting stress under wind or ice loads.",
@@ -168,10 +168,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Root Plate Failure Signs",
     "stem": "After a heavy windstorm, an arborist notices freshly lifted soil and cracked turf on the side OPPOSITE a maple tree’s lean. What does this indicate?",
     "options": [
-      "Active root plate movement and imminent risk of whole-tree windthrow",
-      "Normal seasonal root expansion",
-      "Long-term historical self-corrected lean",
-      "Beneficial mycorrhizal fruiting"
+      "Active root plate movement and imminent whole-tree windthrow",
+      "Normal seasonal radial expansion of shallow lateral buttress roots",
+      "Historical phototropic lean that has stabilized over several seasons",
+      "Frost heave displacement caused by rapid soil moisture saturation"
     ],
     "correctIndex": 0,
     "explanation": "Heaving/mounding soil opposite the lean and freshly cracked soil indicate root plate lifting and imminent whole-tree failure.",
@@ -184,10 +184,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Target Mitigation",
     "stem": "A historic, high-value bur oak in a park has a moderate-risk decayed limb hanging over a movable wooden picnic table. Which mitigation option preserves the tree at the lowest cost while immediately reducing risk?",
     "options": [
-      "Move the picnic table outside the drop zone (target mitigation)",
-      "Fertilize the tree heavily with nitrogen",
-      "Remove the entire historic oak immediately",
-      "Fill the hollow limb with expanding polyurethane foam"
+      "Relocate the picnic table outside the limb's drop zone",
+      "Install a rigid through-bolt brace across the limb",
+      "Remove the entire bur oak to eliminate site risk",
+      "Apply deep root fertilization to build woundwood"
     ],
     "correctIndex": 0,
     "explanation": "Target mitigation—moving a movable target or rerouting a trail—eliminates or greatly reduces likelihood of impact without harming a valuable tree.",
@@ -200,10 +200,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Lightning Protection (Clause 8)",
     "stem": "According to ANSI A300 Clause 8, where should the ground rod of a tree lightning protection system be installed?",
     "options": [
-      "Driven at least 8 feet deep (where soil permits), at least 10 feet away from the trunk outside the primary root flare",
-      "Driven directly into the root flare touching the trunk",
-      "Connected directly to the nearest house water pipe",
-      "Buried horizontally 6 inches deep under the mulch ring"
+      "At least 8 feet deep and 10 feet from the trunk, outside the root flare",
+      "At least 4 feet deep and 3 feet from the trunk, directly within the root flare",
+      "Driven 6 feet deep at the drip line and bonded to nearby metallic irrigation lines",
+      "Buried horizontally 18 inches deep in a radial trench extending beneath the mulch"
     ],
     "correctIndex": 0,
     "explanation": "Placing the copper ground rod ≥ 10 ft from the trunk (outside the root flare) and ≥ 8 ft deep safely dissipates the electrical charge away from major structural roots.",
@@ -216,10 +216,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Dynamic Cabling",
     "stem": "What is a primary biological advantage of installing a dynamic (synthetic rope) cabling system instead of a static steel cable?",
     "options": [
-      "Dynamic cables stop internal decay fungi",
-      "Dynamic cables last permanently for 50+ years without inspection",
-      "Dynamic cables can hold twice the load of EHS steel",
-      "Dynamic cables permit natural branch sway under normal winds, stimulating ongoing reaction wood growth, and require no drilling"
+      "Dynamic cables eliminate the need for periodic inspection over a 25-year service life",
+      "Dynamic cables offer higher tensile strength than EHS steel",
+      "Dynamic cables prevent all lateral branch sway so included bark unions can fuse",
+      "Dynamic cables allow normal sway to stimulate reaction wood without drilling"
     ],
     "correctIndex": 3,
     "explanation": "Non-invasive synthetic dynamic cables allow slight movement so stems continue building adaptive reaction wood while catching extreme gusts; they do degrade in UV and require routine inspection.",
@@ -233,9 +233,9 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "stem": "Which Level 3 advanced assessment tool maps internal trunk decay cross-sections non-invasively by measuring sound-wave travel speed across multiple sensors around the bark?",
     "options": [
       "Sonic tomograph",
-      "Soil penetrometer",
+      "Resistance micro-drill",
       "Increment borer",
-      "Clinometer"
+      "Static pull-test inclinometer"
     ],
     "correctIndex": 0,
     "explanation": "Sonic tomography uses acoustic waves between sensors to map internal wood density and cavities with minimal bark wounding (resistograph micro-drills measure mechanical drill resistance along one path).",
@@ -248,10 +248,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Pilot Hole Sizing",
     "stem": "When drilling holes for cabling hardware, how do pilot-hole sizes differ for a through-bolt (eye bolt) versus a lag hook?",
     "options": [
-      "Through-bolts are drilled smaller; lag hooks are drilled larger",
-      "Neither requires a pilot hole",
-      "Through-bolts are drilled slightly LARGER (1/16 to 1/8\"); lag hooks are drilled slightly SMALLER (1/16 to 1/8\") than the lag diameter",
-      "Both are drilled 1/4 inch smaller than hardware diameter"
+      "Through-bolts are drilled 1/16 to 1/8 inch smaller; lag hooks are drilled 1/16 to 1/8 inch larger",
+      "Through-bolts are drilled to exact bolt diameter; lag hooks are driven directly without a pilot hole",
+      "Through-bolts are drilled 1/16 to 1/8 inch larger; lag hooks are 1/16 to 1/8 inch smaller",
+      "Both through-bolts and lag hooks are drilled 1/4 inch smaller than the rated hardware diameter"
     ],
     "correctIndex": 2,
     "explanation": "Through-bolts must slide cleanly through the limb without splitting wood (+1/16 to 1/8\"); lag hooks need wood bite for threads (-1/16 to 1/8\").",
@@ -264,10 +264,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Response Growth",
     "stem": "An arborist observes pronounced vertical ribs or thickened bulging wood (\"bottle butt\" or lion’s ear ribs) along a tree trunk. What does this adaptive growth signify?",
     "options": [
-      "Damage caused by lightning strikes",
-      "The tree is completely free of internal defects",
-      "Severe iron deficiency",
-      "The tree is sensing elevated mechanical stress or internal decay and adding extra wood to compensate"
+      "Localized cambial necrosis following a winter frost crack or lightning strike",
+      "Vigorous primary stem elongation indicating an absence of internal defects",
+      "Abnormal phloem proliferation caused by systemic vascular wilt infection",
+      "Compensatory wood added where mechanical stress or internal decay concentrates"
     ],
     "correctIndex": 3,
     "explanation": "Response (adaptive) growth is wood deposited specifically where mechanical loads concentrate—an important visual cue prompting closer inspection for internal decay or cracks.",
@@ -280,10 +280,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Fungal Fruiting Bodies",
     "stem": "Discovering perennial bracket fungi (conks, such as Ganoderma) growing at the base of a mature tree generally indicates:",
     "options": [
-      "Recent herbicide drift",
-      "Well-established internal decay already present inside the lower trunk or root buttresses",
-      "Healthy symbiotic mycorrhizal colonization",
-      "A surface-only bark blemish that can be scraped off and cured"
+      "Superficial saprophytic colonization restricted strictly to dead outer bark",
+      "Well-established internal decay inside the lower trunk or root buttresses",
+      "Active ectomycorrhizal symbiosis improving nutrient uptake along the flare",
+      "Early-stage fungal infection that can be halted by excising the fruiting body"
     ],
     "correctIndex": 1,
     "explanation": "Fruiting bodies (conks/mushrooms) are the reproductive stage emerging AFTER fungal mycelium has extensively colonized and decayed interior wood.",
@@ -296,10 +296,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Cavity Filling",
     "stem": "How does modern arboriculture view filling hollow tree cavities with concrete or foam?",
     "options": [
-      "Recommended to double trunk bending strength",
-      "Effective at stopping brown rot fungi",
-      "Required by ANSI A300 for cavities larger than 6 inches",
-      "Generally NOT recommended—fillers do not restore strength, can trap moisture, damage CODIT Wall 4 during cleaning, and create chainsaw hazards later"
+      "Recommended for basal cavities when combined with a waterproof seal coat",
+      "Effective for arresting brown rot progression by excluding oxygen from decay",
+      "Specified by ANSI A300 for structural cavities exceeding 30% of trunk diameter",
+      "Not recommended—fillers fail to restore strength and risk breaching CODIT Wall 4"
     ],
     "correctIndex": 3,
     "explanation": "Cavity filling is an outdated practice; cleaning out decay often breaches CODIT Wall 4, and concrete does not bond flexurally with living wood.",
@@ -312,10 +312,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Multiple Cable Spacing",
     "stem": "When two cables must be anchored on the same limb in a multi-stem tree, what is the minimum recommended vertical separation between anchor points?",
     "options": [
-      "Anchor both cables to the same single lag hook",
-      "2 inches",
-      "6 feet minimum",
-      "At least 12 inches (30 cm) or at least the diameter of the limb, whichever is greater"
+      "Attach both cables to a single heavy-duty eye bolt rated for combined load",
+      "Space anchors at least 4 inches apart horizontally around the limb perimeter",
+      "Space anchors at least 6 feet apart vertically along the primary scaffold",
+      "At least 12 inches (30 cm) or the limb diameter, whichever is greater"
     ],
     "correctIndex": 3,
     "explanation": "Never attach two cables to one piece of hardware (or crowd holes too closely)—space hardware at least 12 inches (or limb diameter) apart vertically to avoid creating a shear/split plane.",
@@ -328,10 +328,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Self-Corrected Lean",
     "stem": "A mature tree leans 20 degrees at the base, but its upper trunk curves smoothly back upright (\"sweep\" or phototropic correction) and the soil around the roots is flat and undisturbed. Compared to a newly leaning tree with lifted soil, this indicates:",
     "options": [
-      "Active root girdling",
-      "Imminent failure within 24 hours",
-      "Severe lightning injury",
-      "A historical lean that the tree has long since adapted to with reaction wood and stabilizing root growth"
+      "Progressive root plate failure requiring emergency structural removal",
+      "Active basal decay undermining the tension-side structural root flare",
+      "Severe stem-girdling roots restricting downward assimilate transport",
+      "A historical lean stabilized by adaptive reaction wood and root growth"
     ],
     "correctIndex": 3,
     "explanation": "Self-corrected (\"sweep\") lean with stable soil shows past adaptation via reaction wood and counterbalancing roots, carrying far lower failure likelihood than a sudden progressive lean.",
@@ -344,10 +344,10 @@ export const TREE_RISK_QUESTIONS: Question[] = [
     "topic": "Risk Communication",
     "stem": "After completing a Tree Risk Assessment and installing a support cable, what must the arborist communicate to the tree owner?",
     "options": [
-      "The cable never needs maintenance once woundwood covers the washer",
-      "The cable makes the tree 100% safe and storm-proof permanently",
-      "The arborist assumes lifetime financial liability for weather events",
-      "Risk has been reduced but NEVER eliminated, and the support system requires periodic re-inspection"
+      "Once woundwood seals the hardware, the system requires no further inspection",
+      "Proper installation reduces limb failure probability to zero during storms",
+      "The cabling warranty transfers full storm-damage liability to the contractor",
+      "Risk is reduced but never eliminated, and periodic re-inspection is needed"
     ],
     "correctIndex": 3,
     "explanation": "Trees are living, dynamic organisms—residual risk always remains, and ANSI A300 Clause 7 mandates documenting periodic inspection intervals for all support systems.",

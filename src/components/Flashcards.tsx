@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Bookmark,
   CheckCircle2,
@@ -19,22 +19,54 @@ export const Flashcards: React.FC = () => {
   const [flipped, setFlipped] = useState(false)
   const [sessionReviewed, setSessionReviewed] = useState(0)
   const [cardIndex, setCardIndex] = useState(0)
+  const [requeueIds, setRequeueIds] = useState<string[]>([])
   const [touchStartX, setTouchStartX] = useState<number | null>(null)
   const [swipeDelta, setSwipeDelta] = useState(0)
 
   const filteredCards = useMemo(() => {
     const now = Date.now()
-    return FLASHCARDS.filter((c) => {
-      if (domainFilter !== 'all' && c.domainId !== domainFilter) return false
-      if (queueMode === 'due') {
-        const st = progress.flashcardStates[c.id]
-        return !st || st.nextReviewAt <= now
+    const requeueSet = new Set(requeueIds)
+
+    if (queueMode === 'all') {
+      return FLASHCARDS.filter(
+        (c) => domainFilter === 'all' || c.domainId === domainFilter
+      )
+    }
+
+    const regularDue: typeof FLASHCARDS = []
+    const requeuedMap = new Map<string, (typeof FLASHCARDS)[number]>()
+
+    for (const c of FLASHCARDS) {
+      if (domainFilter !== 'all' && c.domainId !== domainFilter) continue
+      if (requeueSet.has(c.id)) {
+        requeuedMap.set(c.id, c)
+        continue
       }
-      return true
-    })
-  }, [domainFilter, queueMode, progress.flashcardStates])
+      const st = progress.flashcardStates[c.id]
+      if (!st || st.nextReviewAt <= now) {
+        regularDue.push(c)
+      }
+    }
+
+    // Resurface 'Again' cards in-session after a short buffer (or immediately if queue is small)
+    const orderedRequeued = requeueIds
+      .map((id) => requeuedMap.get(id))
+      .filter((c): c is (typeof FLASHCARDS)[number] => Boolean(c))
+
+    if (orderedRequeued.length === 0) return regularDue
+    if (regularDue.length <= 2) return [...regularDue, ...orderedRequeued]
+
+    // Interleave the oldest requeued card after 2 regular due cards so it resurfaces promptly
+    return [
+      ...regularDue.slice(0, 2),
+      orderedRequeued[0],
+      ...regularDue.slice(2),
+      ...orderedRequeued.slice(1),
+    ]
+  }, [domainFilter, queueMode, progress.flashcardStates, requeueIds])
 
   const currentCard = filteredCards[cardIndex % Math.max(1, filteredCards.length)]
+  const isRequeuedCard = currentCard ? requeueIds.includes(currentCard.id) : false
 
   const masteredCount = useMemo(() => {
     return FLASHCARDS.filter((c) => {
@@ -45,23 +77,39 @@ export const Flashcards: React.FC = () => {
 
   const dueCount = useMemo(() => {
     const now = Date.now()
+    const requeueSet = new Set(requeueIds)
     return FLASHCARDS.filter((c) => {
+      if (requeueSet.has(c.id)) return true
       const st = progress.flashcardStates[c.id]
       return !st || st.nextReviewAt <= now
     }).length
-  }, [progress.flashcardStates])
+  }, [progress.flashcardStates, requeueIds])
 
-  const handleRate = (rating: 1 | 2 | 3 | 4) => {
-    if (!currentCard) return
-    rateFlashcard(currentCard.id, rating)
-    setSessionReviewed((n) => n + 1)
-    setFlipped(false)
-    if (queueMode === 'all') {
-      setCardIndex((i) => (i + 1) % Math.max(1, filteredCards.length))
-    } else {
-      setCardIndex(0)
-    }
-  }
+  const handleRate = useCallback(
+    (rating: 1 | 2 | 3 | 4) => {
+      if (!currentCard) return
+      rateFlashcard(currentCard.id, rating)
+      setSessionReviewed((n) => n + 1)
+      setFlipped(false)
+
+      if (rating === 1) {
+        // Keep 'Again' cards in an in-session re-queue (moved to back) so they resurface this session
+        setRequeueIds((prev) => [
+          ...prev.filter((id) => id !== currentCard.id),
+          currentCard.id,
+        ])
+      } else {
+        setRequeueIds((prev) => prev.filter((id) => id !== currentCard.id))
+      }
+
+      if (queueMode === 'all') {
+        setCardIndex((i) => (i + 1) % Math.max(1, filteredCards.length))
+      } else {
+        setCardIndex(0)
+      }
+    },
+    [currentCard, rateFlashcard, queueMode, filteredCards.length]
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -82,7 +130,7 @@ export const Flashcards: React.FC = () => {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [flipped, handleRate])
 
   const currentState = currentCard ? progress.flashcardStates[currentCard.id] : undefined
 
@@ -200,8 +248,15 @@ export const Flashcards: React.FC = () => {
       ) : (
         <div className="space-y-4">
           <div className="flex items-center justify-between text-xs font-mono-code tabular-nums text-[#4A5950] dark:text-[#98ADA2] px-1">
-            <span>
-              CARD {(cardIndex % filteredCards.length) + 1} / {filteredCards.length}
+            <span className="flex items-center gap-2">
+              <span>
+                CARD {(cardIndex % filteredCards.length) + 1} / {filteredCards.length}
+              </span>
+              {isRequeuedCard && (
+                <span className="px-2 py-0.5 rounded bg-[#991B1B]/15 text-[#991B1B] dark:text-[#FCA5A5] font-bold">
+                  Re-queued
+                </span>
+              )}
             </span>
             <span className="flex items-center gap-1.5">
               <Keyboard className="w-3.5 h-3.5" />

@@ -6,8 +6,10 @@ import {
   Bot,
   CheckCircle2,
   Compass,
+  Crosshair,
   Play,
   RotateCcw,
+  ShieldAlert,
   Strikethrough,
   Target,
   XCircle,
@@ -19,6 +21,8 @@ import {
   shuffleArray,
   shuffleQuestionOptions,
 } from '../data/questions'
+import { playClearanceChime, playWrongBuzz } from '../services/alertEngine'
+import { selectSniperQuestions } from '../services/sprintEngine'
 import { useProgress } from '../store/useProgress'
 import type {
   AITutorSeed,
@@ -33,6 +37,7 @@ import type {
 interface PracticeQuizProps {
   presetDomain?: DomainId
   presetMode?: string
+  presetCount?: number
   onClearPreset: () => void
   onAskTutor?: (seed: AITutorSeed) => void
 }
@@ -57,6 +62,7 @@ function buildQuestionTutorSeed(q: Question, chosenIdx?: number): AITutorSeed {
 export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
   presetDomain,
   presetMode,
+  presetCount,
   onClearPreset,
   onAskTutor,
 }) => {
@@ -67,6 +73,8 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
     recordQuestionAnswer,
     toggleQuestionFlag,
     recordAttempt,
+    getTodayLog,
+    getTodayQuota,
   } = useProgress()
 
   // Setup state
@@ -82,6 +90,7 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
   const [activeQuestions, setActiveQuestions] = useState<Question[] | null>(null)
   const [quizLabel, setQuizLabel] = useState<string>('Custom Practice Drill')
   const [quizModeType, setQuizModeType] = useState<'practice' | 'diagnostic'>('practice')
+  const [isPenaltyDrill, setIsPenaltyDrill] = useState<boolean>(false)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number>>({})
   const [struck, setStruck] = useState<Record<string, number[]>>({})
@@ -91,12 +100,17 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
   const launchQuiz = (
     questions: Question[],
     label: string,
-    modeType: 'practice' | 'diagnostic' = 'practice'
+    modeType: 'practice' | 'diagnostic' = 'practice',
+    penaltyDrill = false
   ) => {
     if (questions.length === 0) return
+    if (penaltyDrill) {
+      setInstantFeedback(true)
+    }
     setActiveQuestions(questions.map(shuffleQuestionOptions))
     setQuizLabel(label)
     setQuizModeType(modeType)
+    setIsPenaltyDrill(penaltyDrill)
     setIndex(0)
     setAnswers({})
     setStruck({})
@@ -104,35 +118,136 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
     setFinishedAttempt(null)
   }
 
+  const buildPenaltyQuestions = (requestedCount?: number): Question[] => {
+    const targetCount = Math.max(
+      5,
+      requestedCount ?? progress.penalty.questionDebt ?? 10
+    )
+    const missedPool = shuffleArray(
+      ALL_QUESTIONS.filter((q) => missedQuestionIds.includes(q.id))
+    )
+    const picked: Question[] = [...missedPool.slice(0, targetCount)]
+    const pickedIds = new Set(picked.map((q) => q.id))
+
+    if (picked.length < targetCount) {
+      const topWeak = weakestDomains.slice(0, 3)
+      const weakPool = ALL_QUESTIONS.filter(
+        (q) => topWeak.includes(q.domainId) && !pickedIds.has(q.id)
+      )
+      const weakSelected = selectSniperQuestions(
+        targetCount - picked.length,
+        progress,
+        weakPool
+      )
+      for (const q of weakSelected) {
+        if (!pickedIds.has(q.id)) {
+          picked.push(q)
+          pickedIds.add(q.id)
+        }
+      }
+    }
+
+    if (picked.length < targetCount) {
+      const remainingPool = ALL_QUESTIONS.filter((q) => !pickedIds.has(q.id))
+      const extras = selectSniperQuestions(
+        targetCount - picked.length,
+        progress,
+        remainingPool
+      )
+      picked.push(...extras)
+    }
+
+    return picked
+  }
+
   useEffect(() => {
-    if (presetDomain) {
-      const qs = shuffleArray(
+    if (!presetMode && !presetDomain) return
+
+    if (presetMode === 'penalty-drill') {
+      const qs = buildPenaltyQuestions(presetCount)
+      launchQuiz(
+        qs,
+        `Penalty Box Drill (${qs.length} Qs · Pay Down Debt)`,
+        'practice',
+        true
+      )
+      onClearPreset()
+    } else if (presetMode === 'sniper') {
+      const count = Math.max(5, presetCount ?? 15)
+      const qs = selectSniperQuestions(count, progress, ALL_QUESTIONS)
+      launchQuiz(qs, `Weakness Sniper (${qs.length} Qs)`)
+      onClearPreset()
+    } else if (presetMode === 'mission') {
+      const quota = getTodayQuota()
+      const todayLog = getTodayLog()
+      const remainingDaily = Math.max(
+        5,
+        quota.questionsTarget - todayLog.questionsAnswered
+      )
+      const targetCount = Math.max(1, presetCount ?? remainingDaily)
+      const focusList: DomainId[] = presetDomain
+        ? [presetDomain]
+        : quota.focusDomains.length > 0
+        ? quota.focusDomains
+        : [weakestDomains[0]]
+      const focusPool = ALL_QUESTIONS.filter((q) =>
+        focusList.includes(q.domainId)
+      )
+      let qs = selectSniperQuestions(targetCount, progress, focusPool)
+      if (qs.length < targetCount) {
+        const used = new Set(qs.map((q) => q.id))
+        const topUp = selectSniperQuestions(
+          targetCount - qs.length,
+          progress,
+          ALL_QUESTIONS.filter((q) => !used.has(q.id))
+        )
+        qs = [...qs, ...topUp]
+      }
+      const focusNames = focusList
+        .map((id) => DOMAIN_MAP[id]?.shortName ?? id)
+        .join(' + ')
+      launchQuiz(qs, `Daily Mission (${qs.length} Qs · ${focusNames})`)
+      onClearPreset()
+    } else if (presetDomain) {
+      const pool = shuffleArray(
         ALL_QUESTIONS.filter((q) => q.domainId === presetDomain)
       )
-      launchQuiz(qs, `Domain Mastery: ${DOMAIN_MAP[presetDomain].name}`)
+      const qs =
+        presetCount && presetCount > 0 ? pool.slice(0, presetCount) : pool
+      launchQuiz(
+        qs,
+        `Domain Mastery: ${DOMAIN_MAP[presetDomain].name} (${qs.length} Qs)`
+      )
       onClearPreset()
     } else if (presetMode === 'diagnostic') {
+      const diagSize: 20 | 50 | 100 | 200 =
+        presetCount === 50 || presetCount === 100 || presetCount === 200
+          ? presetCount
+          : 20
       launchQuiz(
-        buildProportionalExam(20, 'mixed'),
-        'Baseline Diagnostic (20 Proportional Qs)',
+        buildProportionalExam(diagSize, 'mixed'),
+        `Baseline Diagnostic (${diagSize} Proportional Qs)`,
         'diagnostic'
       )
       onClearPreset()
     } else if (presetMode === 'missed' && missedQuestionIds.length > 0) {
-      const qs = shuffleArray(
+      const pool = shuffleArray(
         ALL_QUESTIONS.filter((q) => missedQuestionIds.includes(q.id))
       )
+      const qs =
+        presetCount && presetCount > 0 ? pool.slice(0, presetCount) : pool
       launchQuiz(qs, `Missed Question Vault (${qs.length} Qs)`)
       onClearPreset()
     } else if (presetMode === 'weakest') {
       const top3 = weakestDomains.slice(0, 3)
+      const count = presetCount && presetCount > 0 ? presetCount : 20
       const qs = shuffleArray(
         ALL_QUESTIONS.filter((q) => top3.includes(q.domainId))
-      ).slice(0, 20)
-      launchQuiz(qs, 'Priority Weakest Domains Drill (20 Qs)')
+      ).slice(0, count)
+      launchQuiz(qs, `Priority Weakest Domains Drill (${qs.length} Qs)`)
       onClearPreset()
     }
-  }, [presetDomain, presetMode])
+  }, [presetDomain, presetMode, presetCount])
 
   const toggleDomain = (id: DomainId) => {
     setSelectedDomains((prev) =>
@@ -169,9 +284,17 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
 
   const handleSelectOption = (q: Question, optIdx: number) => {
     if (instantFeedback && answers[q.id] !== undefined) return
+    const isCorrect = optIdx === q.correctIndex
     setAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
     if (instantFeedback) {
-      recordQuestionAnswer(q.id, optIdx === q.correctIndex)
+      if (isPenaltyDrill) {
+        if (!isCorrect && progress.sprint.harshAlerts) {
+          playWrongBuzz(true)
+        } else if (isCorrect && progress.penalty.questionDebt === 1) {
+          playClearanceChime()
+        }
+      }
+      recordQuestionAnswer(q.id, isCorrect)
     }
   }
 
@@ -251,6 +374,24 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
           </p>
 
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+            {isPenaltyDrill && progress.penalty.questionDebt > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextQs = buildPenaltyQuestions(progress.penalty.questionDebt)
+                  launchQuiz(
+                    nextQs,
+                    `Penalty Box Drill (${nextQs.length} Qs · Pay Down Debt)`,
+                    'practice',
+                    true
+                  )
+                }}
+                className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#9F1239] hover:bg-[#881337] text-white font-mono-code font-bold text-xs uppercase tracking-wider cursor-pointer"
+              >
+                <ShieldAlert className="w-4 h-4" />
+                Continue Penalty Drill ({progress.penalty.questionDebt} Qs Owed)
+              </button>
+            )}
             {finishedAttempt.missedQuestionIds.length > 0 && (
               <button
                 type="button"
@@ -258,7 +399,12 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
                   const missedQs = activeQuestions.filter((q) =>
                     finishedAttempt.missedQuestionIds.includes(q.id)
                   )
-                  launchQuiz(missedQs, `Retry Missed (${missedQs.length} Qs)`)
+                  launchQuiz(
+                    missedQs,
+                    `Retry Missed (${missedQs.length} Qs)`,
+                    'practice',
+                    isPenaltyDrill
+                  )
                 }}
                 className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#B45309] hover:bg-[#92400E] text-white font-bold text-sm cursor-pointer"
               >
@@ -271,6 +417,7 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
               onClick={() => {
                 setActiveQuestions(null)
                 setFinishedAttempt(null)
+                setIsPenaltyDrill(false)
               }}
               className="min-h-[44px] px-4 py-2.5 rounded-lg bg-[#163828] hover:bg-[#0F291D] text-white font-bold text-sm cursor-pointer"
             >
@@ -387,14 +534,34 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
       <div className="max-w-3xl mx-auto space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <div className="text-xs font-mono-code font-bold uppercase tracking-wider text-[#B45309] dark:text-[#FCD34D]">
+            <div
+              className={`text-xs font-mono-code font-bold uppercase tracking-wider ${
+                isPenaltyDrill
+                  ? 'text-[#9F1239] dark:text-[#FDA4AF]'
+                  : 'text-[#B45309] dark:text-[#FCD34D]'
+              }`}
+            >
               {quizLabel}
             </div>
             <div className="text-xs text-[#4A5950] dark:text-[#98ADA2] font-mono-code tabular-nums">
               Item {index + 1} / {activeQuestions.length} · {DOMAIN_MAP[q.domainId].name} ({q.difficulty})
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {(isPenaltyDrill || progress.penalty.lockoutActive) && (
+              <span
+                className={`min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono-code tabular-nums font-bold border ${
+                  progress.penalty.questionDebt > 0
+                    ? 'bg-[#7F1D1D] border-[#9F1239] text-white'
+                    : 'bg-[#15803D]/15 border-[#15803D]/40 text-[#15803D] dark:text-[#86EFAC]'
+                }`}
+              >
+                <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                {progress.penalty.questionDebt > 0
+                  ? `Q-DEBT: ${progress.penalty.questionDebt} LEFT`
+                  : 'Q-DEBT CLEARED'}
+              </span>
+            )}
             <button
               type="button"
               onClick={() => toggleQuestionFlag(q.id)}
@@ -410,7 +577,10 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setActiveQuestions(null)}
+              onClick={() => {
+                setActiveQuestions(null)
+                setIsPenaltyDrill(false)
+              }}
               className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-bold bg-[#FFFFFF] dark:bg-[#121D17] border border-[#D8D5CA] dark:border-[#1F3329] cursor-pointer"
             >
               Exit
@@ -584,7 +754,22 @@ export const PracticeQuiz: React.FC<PracticeQuizProps> = ({
       </header>
 
       {/* Preset Launchers */}
-      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            const qs = selectSniperQuestions(15, progress, ALL_QUESTIONS)
+            launchQuiz(qs, `Weakness Sniper (${qs.length} Qs)`)
+          }}
+          className="text-left p-4 rounded-xl bg-[#9F1239] text-white hover:bg-[#881337] border border-[#7F1D1D] transition cursor-pointer space-y-1.5"
+        >
+          <Crosshair className="w-5 h-5 text-[#FFE4E6]" />
+          <div className="font-bold text-sm">Weakness Sniper (15 Qs)</div>
+          <div className="text-xs text-[#FECDD3]">
+            Prioritizes missed, flagged &amp; stale high-weight items
+          </div>
+        </button>
+
         <button
           type="button"
           onClick={() =>
